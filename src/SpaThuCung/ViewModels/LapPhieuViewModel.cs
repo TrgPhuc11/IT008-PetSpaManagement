@@ -18,7 +18,8 @@ public sealed record MocGio(TimeSpan Gio)
 /// <summary>
 /// Màn Lập phiếu (UC10, FR07, mọi nhân viên): tìm hoặc thêm khách, chọn hoặc thêm thú cưng, cảnh báo khách bị cờ (BR05),
 /// chọn dịch vụ với giá và thời lượng tra theo loài, cân nặng (BR08); Đặt lịch chọn ngày giờ theo ca và Groomer (UC12, UC13),
-/// Walk-in gán lồng Walk-in trống và Groomer của ca hiện tại (BR13). Cảnh báo quá tải (BR11) chỉ hỏi lại, không chặn.
+/// Walk-in gán lồng Walk-in trống (BR13). Groomer tuỳ chọn ở cả hai nguồn: để "Chưa phân công" rồi phân công sau (UC13).
+/// Cảnh báo quá tải (BR11) chỉ hỏi lại, không chặn.
 /// </summary>
 public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 {
@@ -84,7 +85,43 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     partial void OnKhachTrongDanhSachChanged(KhachHangDto? value)
     {
-        if (value is not null && value.MaKh != KhachChon?.MaKh) KhachChon = value;
+        if (value is null || value.MaKh == KhachChon?.MaKh) return;
+        if (!XacNhanDoiKhach(value.HoTen))
+        {
+            HoanTacChonKhach();
+            return;
+        }
+        KhachChon = value;
+    }
+
+    /// <summary>
+    /// Phiếu đang nhập đã có dữ liệu người dùng nhập: dịch vụ đã chọn, cân nặng đã sửa hoặc đang thêm thú cưng.
+    /// Chỉ chọn thú cưng (hoặc thú cưng tự chọn khi khách có một con) thì chưa tính, đổi khách không cần hỏi.
+    /// </summary>
+    private bool CoDuLieuPhieu =>
+        DangThemThuCung
+        || CacDichVu.Any(x => x.Chon)
+        || (ThuCungChon is not null && CanNang != ThuCungChon.CanNangHienThi);
+
+    /// <summary>
+    /// Đang nhập phiếu cho một khách mà chọn khách khác: hỏi trước, vì thú cưng, cân nặng và dịch vụ đã chọn sẽ bị xoá.
+    /// Chưa chọn khách hoặc phiếu chưa có gì thì đổi luôn.
+    /// </summary>
+    private bool XacNhanDoiKhach(string tenKhachMoi)
+    {
+        if (KhachChon is null || !CoDuLieuPhieu) return true;
+        return _hopThoai.XacNhan(
+            $"Phiếu đang nhập cho {KhachChon.HoTen}. Đổi sang {tenKhachMoi}?" + Environment.NewLine
+            + "Thú cưng, cân nặng và các dịch vụ đã chọn sẽ bị xoá để nhập lại.", TieuDeHoi);
+    }
+
+    /// <summary>Không đổi khách: đưa dòng chọn trong danh sách về khách cũ (đặt sau khi ListBox cập nhật xong).</summary>
+    private void HoanTacChonKhach()
+    {
+        void DatLai() => KhachTrongDanhSach = KetQuaKhach.FirstOrDefault(x => x.MaKh == KhachChon?.MaKh);
+        var ngCanh = SynchronizationContext.Current;
+        if (ngCanh is null) DatLai();
+        else ngCanh.Post(_ => DatLai(), null);
     }
 
     [ObservableProperty]
@@ -114,12 +151,17 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         : $"{KhachChon.HoTen} · {KhachChon.Sdt}"
           + (KhachChon.SoLanKhongDen > 0 ? $" · không đến {KhachChon.SoLanKhongDen} lần" : string.Empty);
 
-    partial void OnKhachChonChanged(KhachHangDto? value)
+    partial void OnKhachChonChanged(KhachHangDto? oldValue, KhachHangDto? newValue)
     {
+        // Đổi từ khách này sang khách khác: bỏ các dịch vụ đã chọn (chưa chọn khách mà chọn dịch vụ trước thì giữ).
+        if (oldValue is not null)
+            foreach (var d in CacDichVu) d.Chon = false;
+
         DangThemThuCung = false;
         ThuCungChon = null;
         CacThuCung.Clear();
-        if (value is not null) _ = TaiThuCungAsync(value.MaKh, null);
+        NapDichVuChuaCoThuCung();
+        if (newValue is not null) _ = TaiThuCungAsync(newValue.MaKh, null);
     }
 
     /// <summary>"Khách gần đây" khi ô tìm trống, "Kết quả tìm kiếm" khi đang gõ.</summary>
@@ -167,6 +209,8 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     [RelayCommand]
     private void MoThemKhach()
     {
+        if (!XacNhanDoiKhach("khách mới")) return;
+
         // Ô tìm đang là số thì điền sẵn vào SĐT, là chữ thì điền vào họ tên.
         var tk = TuKhoaKhach.Trim();
         var laSo = tk.Length > 0 && tk.All(c => char.IsDigit(c) || c == ' ');
@@ -574,15 +618,13 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     private void NapGroomer(CaCuaGioHenDto? ca, int? maGiuLai)
     {
         CacGroomer.Clear();
-        // Đặt lịch được để Groomer trống và phân công sau (UC13); Walk-in phải chọn ngay.
-        if (LaDatLich) CacGroomer.Add(new LuaChonGroomer(null, "Chưa phân công"));
+        // Lập phiếu chưa cần phân công Groomer (cả Đặt lịch lẫn Walk-in); phân công sau ở màn Theo dõi (UC13).
+        CacGroomer.Add(new LuaChonGroomer(null, "Chưa phân công"));
         foreach (var g in ca?.Groomer ?? new List<GroomerCaDto>())
             CacGroomer.Add(new LuaChonGroomer(g, g.HienThi));
 
         GroomerChon = CacGroomer.FirstOrDefault(x => x.Groomer?.MaNv == maGiuLai && maGiuLai is not null)
-                      ?? (LaWalkIn
-                          ? CacGroomer.OrderBy(x => x.Groomer!.PhutDaNhan).FirstOrDefault()
-                          : CacGroomer.FirstOrDefault());
+                      ?? CacGroomer[0];
     }
 
     private void CapNhatCanhBao()
@@ -716,11 +758,6 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         if (LaWalkIn && LongChon is null)
         {
             HienThongBao("Chọn lồng Walk-in trống.", LoaiThongBao.Loi);
-            return;
-        }
-        if (LaWalkIn && GroomerChon?.Groomer is null)
-        {
-            HienThongBao("Chọn Groomer cho phiếu Walk-in.", LoaiThongBao.Loi);
             return;
         }
 

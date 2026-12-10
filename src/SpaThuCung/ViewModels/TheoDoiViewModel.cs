@@ -100,6 +100,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyCanExecuteChangedFor(nameof(BatDauCommand))]
     [NotifyCanExecuteChangedFor(nameof(HoanTatCommand))]
     [NotifyCanExecuteChangedFor(nameof(DoiLongCommand))]
+    [NotifyCanExecuteChangedFor(nameof(PhanCongGroomerCommand))]
     private PhieuTheoDoiDto? _phieuChon;
 
     public bool CoPhieuChon => PhieuChon is not null;
@@ -172,6 +173,30 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     private bool CoTheHoanTat() => PhieuChon?.CoTheHoanTat == true;
 
     private bool CoTheDoiLong() => PhieuChon?.CoTheDoiLong == true;
+
+    private bool CoThePhanCong() => PhieuChon?.CoThePhanCong == true;
+
+    /// <summary>Phân công Groomer cho phiếu lập lúc chưa phân công, hoặc đổi Groomer (UC13).</summary>
+    [RelayCommand(CanExecute = nameof(CoThePhanCong))]
+    private async Task PhanCongGroomerAsync()
+    {
+        var phieu = PhieuChon;
+        if (phieu is null) return;
+
+        var ca = await _service.LayGroomerDePhanCongAsync(phieu.MaPhieu);
+        if (!ca.ThanhCong)
+        {
+            HienThongBao(ca.ThongBao, LoaiThongBao.Loi);
+            return;
+        }
+
+        var vm = new PhanCongGroomerViewModel(_service, phieu, ca.DuLieu!);
+        if (_hopThoai.MoHopThoai(vm) == true)
+        {
+            HienThongBao(vm.KetQuaThongBao, vm.KetQuaThongBao.Contains("Lưu ý:") ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
+            await TaiLaiAsync();
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CoTheNhan))]
     private async Task NhanThuCungAsync()

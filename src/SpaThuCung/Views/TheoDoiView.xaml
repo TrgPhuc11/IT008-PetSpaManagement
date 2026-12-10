@@ -170,6 +170,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
                     <ui:Button Content="Nhận thú cưng" Style="{StaticResource NutChinh}" Command="{Binding NhanThuCungCommand}" />
+                    <ui:Button Content="Phân công Groomer" Style="{StaticResource NutPhu}" Command="{Binding PhanCongGroomerCommand}" />
                     <ui:Button Content="Bắt đầu chăm sóc" Style="{StaticResource NutChinh}" Command="{Binding BatDauCommand}" />
                     <ui:Button Content="Hoàn tất chăm sóc" Style="{StaticResource NutChinh}" Command="{Binding HoanTatCommand}" />
                     <ui:Button Content="Đổi lồng" Style="{StaticResource NutPhu}" Command="{Binding DoiLongCommand}" />

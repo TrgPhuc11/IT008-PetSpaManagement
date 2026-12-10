@@ -6,7 +6,8 @@ namespace SpaThuCung.ViewModels;
 
 /// <summary>
 /// Một dịch vụ trong form Lập phiếu: giá, thời lượng tra theo loài và cân nặng (BR08).
-/// Không có khoảng cân nặng phù hợp thì bắt buộc nhập tay; có giá vẫn được nhập tay cho trường hợp đặc biệt.
+/// Cân nặng nằm trong một khoảng cân của bảng giá thì dùng đúng giá đó, không cho nhập tay;
+/// chỉ khi không có khoảng cân phù hợp (vượt cân) mới nhập tay giá, thời lượng kèm ghi chú (BR08).
 /// </summary>
 public partial class DichVuPhieuViewModel : ObservableObject
 {
@@ -33,13 +34,8 @@ public partial class DichVuPhieuViewModel : ObservableObject
     public string TenDv => Tra.TenDv;
     public bool CoGia => Tra.CoGia;
 
-    /// <summary>Không có giá trong bảng giá: luôn phải nhập tay (trừ khi chưa chọn thú cưng).</summary>
+    /// <summary>Không có giá trong bảng giá: phải nhập tay (trừ khi chưa chọn thú cưng). Có giá thì không được nhập tay.</summary>
     public bool BatBuocNhapTay => !Tra.CoGia && !_chuaTra;
-
-    /// <summary>Hiện ô "Nhập tay" khi đã chọn dịch vụ và đã tra giá.</summary>
-    public bool HienNutNhapTay => Chon && !_chuaTra;
-
-    public bool DuocBoNhapTay => Tra.CoGia;
 
     /// <summary>Ví dụ "5–10 kg · 150.000 đ · 60 phút" hoặc "Không có khoảng cân phù hợp".</summary>
     public string MoTaGia => _chuaTra
@@ -50,7 +46,6 @@ public partial class DichVuPhieuViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HienONhapTay))]
-    [NotifyPropertyChangedFor(nameof(HienNutNhapTay))]
     private bool _chon;
 
     [ObservableProperty]
@@ -72,17 +67,11 @@ public partial class DichVuPhieuViewModel : ObservableObject
 
     partial void OnNhapTayChanged(bool value)
     {
-        // Không có giá thì không bỏ nhập tay được.
-        if (!value && BatBuocNhapTay)
+        // Nhập tay chỉ theo bảng giá: không có khoảng cân phù hợp thì bắt buộc, có giá thì không được.
+        if (value != BatBuocNhapTay)
         {
-            NhapTay = true;
+            NhapTay = BatBuocNhapTay;
             return;
-        }
-        if (value && Tra.CoGia && GiaNhap.Length == 0 && ThoiLuongNhap.Length == 0)
-        {
-            // Gợi ý sẵn giá trong bảng giá để sửa.
-            GiaNhap = QuyTacDichVu.TienHienThi(Tra.Gia!.Value);
-            ThoiLuongNhap = Tra.ThoiLuong!.Value.ToString(CultureInfo.InvariantCulture);
         }
         _khiDoi();
     }
@@ -108,14 +97,13 @@ public partial class DichVuPhieuViewModel : ObservableObject
     public void ChepTu(DichVuPhieuViewModel cu)
     {
         Chon = cu.Chon;
-        // Dòng cũ bị buộc nhập tay (không có giá) mà nay đã có giá thì dùng giá tra được.
-        if (cu.NhapTay && (cu.DuocBoNhapTay || BatBuocNhapTay))
+        // Chỉ giữ giá nhập tay khi cân nặng mới vẫn ngoài khoảng cân; nay đã có giá thì dùng giá trong bảng giá.
+        if (cu.NhapTay && BatBuocNhapTay)
         {
             GiaNhap = cu.GiaNhap;
             ThoiLuongNhap = cu.ThoiLuongNhap;
-            NhapTay = true;
+            GhiChu = cu.GhiChu;
         }
-        GhiChu = cu.GhiChu;
     }
 
     /// <summary>Kiểm tra và tạo dòng gửi lên Service; trả thông báo lỗi nếu chưa hợp lệ.</summary>

@@ -150,6 +150,7 @@
                                     CornerRadius="4">
                                 <ListBox Height="260" ItemsSource="{Binding KetQuaKhach}"
                                          SelectedItem="{Binding KhachTrongDanhSach, Mode=TwoWay}"
+                                         ItemContainerStyle="{StaticResource DongDanhSach}"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          AutomationProperties.Name="Kết quả tìm khách">
                                     <ListBox.ItemTemplate>
@@ -236,6 +237,7 @@
 
                             <ListBox Margin="0,8,0,0" MaxHeight="180" ItemsSource="{Binding CacThuCung}"
                                      SelectedItem="{Binding ThuCungChon, Mode=TwoWay}"
+                                     ItemContainerStyle="{StaticResource DongDanhSach}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      Visibility="{Binding CoKhach, Converter={StaticResource BoolToVis}}"
                                      AutomationProperties.Name="Thú cưng của khách">
@@ -335,10 +337,6 @@
                                         <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="0,1,0,0" Padding="0,8">
                                             <StackPanel>
                                                 <DockPanel>
-                                                    <CheckBox DockPanel.Dock="Right" Content="Nhập tay" VerticalAlignment="Center"
-                                                              IsChecked="{Binding NhapTay, Mode=TwoWay}"
-                                                              IsEnabled="{Binding DuocBoNhapTay}"
-                                                              Visibility="{Binding HienNutNhapTay, Converter={StaticResource BoolToVis}}" />
                                                     <CheckBox VerticalAlignment="Center" IsChecked="{Binding Chon, Mode=TwoWay}">
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding TenDv}" FontWeight="SemiBold"
@@ -451,18 +449,7 @@
                                 </StackPanel>
 
                                 <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3">
-                                    <TextBlock>
-                                        <TextBlock.Style>
-                                            <Style TargetType="TextBlock" BasedOn="{StaticResource NhanO}">
-                                                <Setter Property="Text" Value="Groomer" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding LaWalkIn}" Value="True">
-                                                        <Setter Property="Text" Value="Groomer *" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </TextBlock.Style>
-                                    </TextBlock>
+                                    <TextBlock Text="Groomer (có thể phân công sau)" Style="{StaticResource NhanO}" />
                                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding CacGroomer}"
                                               SelectedItem="{Binding GroomerChon, Mode=TwoWay}"
                                               DisplayMemberPath="HienThi"

@@ -219,6 +219,9 @@ public class TheoDoiService : ITheoDoiService
                 string? ghiChu;
                 if (d.NhapTay)
                 {
+                    // BR08: chỉ nhập tay khi cân nặng không thuộc khoảng cân nào trong bảng giá.
+                    if (QuyTacDichVu.TimDongGia(cacDv[d.MaDv].BangGia, loai, yeuCau.CanNang) is not null)
+                        return KetQua.Loi($"{ten} đã có giá cho {loai} {QuyTacDichVu.KgHienThi(yeuCau.CanNang)} kg, không nhập tay được.");
                     var l = QuyTacPhieu.KiemTraNhapTay(d.DonGia, d.ThoiLuong, d.GhiChu);
                     if (l is not null) return KetQua.Loi($"{ten}: {l}");
                     donGia = d.DonGia!.Value;
@@ -327,7 +330,7 @@ public class TheoDoiService : ITheoDoiService
 
             // BR16: có Groomer và Groomer không có phiếu khác đang thực hiện.
             if (p.MaGroomer is null || p.Groomer is null)
-                return KetQua.Loi("Phiếu chưa có Groomer. Hãy chọn Groomer trước khi bắt đầu chăm sóc.");
+                return KetQua.Loi("Phiếu chưa có Groomer. Bấm \"Phân công Groomer\" trước khi bắt đầu chăm sóc.");
             var dangLam = await db.PhieuDichVu.AsNoTracking()
                 .Where(x => x.MaGroomer == p.MaGroomer && x.MaPhieu != p.MaPhieu && x.TrangThai == TrangThaiPhieu.DangThucHien)
                 .Select(x => new { x.MaPhieu, x.ThuCung!.Ten })
@@ -468,6 +471,88 @@ public class TheoDoiService : ITheoDoiService
         {
             return KetQua.Loi(LoiKetNoi);
         }
+    }
+
+    // ---------- Phân công Groomer ----------
+
+    public async Task<KetQua<CaCuaGioHenDto>> LayGroomerDePhanCongAsync(int maPhieu)
+    {
+        if (!_phien.DaDangNhap) return KetQua<CaCuaGioHenDto>.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var p = await db.PhieuDichVu.AsNoTracking().FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua<CaCuaGioHenDto>.Loi(LoiKhongThayPhieu);
+            var (ca, loi) = await DocCaPhanCongAsync(db, p);
+            return ca is null ? KetQua<CaCuaGioHenDto>.Loi(loi!) : KetQua<CaCuaGioHenDto>.Ok(ca);
+        }
+        catch (Exception)
+        {
+            return KetQua<CaCuaGioHenDto>.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> PhanCongGroomerAsync(int maPhieu, int maGroomer)
+    {
+        var nv = _phien.NhanVienHienTai;
+        if (!_phien.DaDangNhap || nv is null) return KetQua.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung).Include(x => x.Groomer)
+                .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+
+            // BR10: Groomer có lịch đúng ngày, đúng ca.
+            var (ca, loiCa) = await DocCaPhanCongAsync(db, p);
+            if (ca is null) return KetQua.Loi(loiCa!);
+            var groomer = ca.Groomer.FirstOrDefault(x => x.MaNv == maGroomer);
+            if (groomer is null) return KetQua.Loi($"Groomer đã chọn không có lịch {ca.Ca.TenCa}, hãy chọn lại.");
+            if (p.MaGroomer == groomer.MaNv) return KetQua.Loi($"{groomer.HoTen} đã là Groomer của phiếu này.");
+
+            var bayGio = QuyTacPhieu.CatGiay(DateTime.Now);
+            var cu = p.Groomer?.HoTen ?? "Chưa phân công";
+            p.MaGroomer = groomer.MaNv;
+            p.NhatKy.Add(TaoNhatKy(nv.MaNv, bayGio, HanhDongNhatKy.DoiGroomer, $"{cu} → {groomer.HoTen}"));
+            await db.SaveChangesAsync();
+            await gd.CommitAsync();
+
+            var tb = $"Đã phân công {groomer.HoTen} cho {p.ThuCung!.Ten} ({QuyTacPhieu.MaHienThi(p.MaPhieu)}).";
+            var moc = p.TrangThai == TrangThaiPhieu.DaDatLich ? p.NgayGioHen : p.GioNhan ?? bayGio;
+            var canhBao = QuyTacPhieu.CanhBaoQuaTai(ca.Ca, moc, p.TongThoiGian, groomer);
+            if (canhBao.Count > 0) tb += " Lưu ý: " + string.Join(" ", canhBao);
+            return KetQua.Ok(tb);
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (InvalidOperationException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    /// <summary>Ca dùng để phân công: Đã đặt lịch theo ca của giờ hẹn; Đã nhận thú cưng theo ca đang diễn ra (như lúc nhận).</summary>
+    private static async Task<(CaCuaGioHenDto? KetQua, string? Loi)> DocCaPhanCongAsync(SpaDbContext db, PhieuDichVu p)
+    {
+        (CaCuaGioHenDto? ca, string? loi) kq = p.TrangThai switch
+        {
+            TrangThaiPhieu.DaDatLich => await PhieuService.DocCaVaGroomerAsync(db, p.NgayGioHen),
+            TrangThaiPhieu.DaNhanThuCung => await DocCaNhanAsync(db, p),
+            _ => (null, $"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ phân công Groomer cho phiếu Đã đặt lịch hoặc Đã nhận thú cưng."),
+        };
+        if (kq.ca is null) return kq;
+        if (kq.ca.Groomer.Count == 0) return (null, $"{kq.ca.Ca.TenCa} chưa có Groomer trong lịch làm việc, chưa phân công được.");
+        return kq;
     }
 
     // ---------- Hàm phụ ----------

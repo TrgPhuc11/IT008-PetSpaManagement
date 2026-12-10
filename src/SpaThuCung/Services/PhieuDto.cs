@@ -20,7 +20,7 @@ public sealed record DongDichVuNhap(int MaDv, bool NhapTay, decimal? DonGia, int
 
 /// <summary>
 /// Phiếu mới (UC10). Đặt lịch: NgayGioHen là giờ hẹn, MaLong bỏ qua, MaGroomer tuỳ chọn.
-/// Walk-in: giờ hẹn là lúc lưu (NgayGioHen bỏ qua), bắt buộc MaLong (lồng Walk-in trống) và MaGroomer.
+/// Walk-in: giờ hẹn là lúc lưu (NgayGioHen bỏ qua), bắt buộc MaLong (lồng Walk-in trống), MaGroomer tuỳ chọn.
 /// </summary>
 public sealed record PhieuMoi(
     int MaThuCung,

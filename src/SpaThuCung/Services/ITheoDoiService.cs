@@ -41,4 +41,16 @@ public interface ITheoDoiService
 
     /// <summary>Đổi lồng cho phiếu đang giữ thú cưng, ghi nhật ký (BR13).</summary>
     Task<KetQua> DoiLongAsync(int maPhieu, int maLongMoi);
+
+    /// <summary>
+    /// Ca và các Groomer có thể phân công cho phiếu (UC13, BR10): phiếu Đã đặt lịch theo ca của giờ hẹn,
+    /// phiếu Đã nhận thú cưng theo ca đang diễn ra.
+    /// </summary>
+    Task<KetQua<CaCuaGioHenDto>> LayGroomerDePhanCongAsync(int maPhieu);
+
+    /// <summary>
+    /// Phân công hoặc đổi Groomer cho phiếu Đã đặt lịch / Đã nhận thú cưng (phiếu lập lúc chưa phân công), ghi nhật ký Đổi Groomer.
+    /// Thông báo kèm cảnh báo quá tải (BR11) nếu có, không chặn.
+    /// </summary>
+    Task<KetQua> PhanCongGroomerAsync(int maPhieu, int maGroomer);
 }

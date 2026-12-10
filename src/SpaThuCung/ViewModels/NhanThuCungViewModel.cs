@@ -7,8 +7,8 @@ using SpaThuCung.Services;
 namespace SpaThuCung.ViewModels;
 
 /// <summary>
-/// Một dịch vụ của phiếu trong form nhận. Giá tra lại theo cân nặng mới; không có khoảng phù hợp hoặc dòng đã nhập tay trước đó
-/// thì nhập tay giá, thời lượng, lý do (BR08, BR14).
+/// Một dịch vụ của phiếu trong form nhận. Giá tra lại theo cân nặng mới; chỉ khi không có khoảng cân phù hợp (vượt cân)
+/// mới nhập tay giá, thời lượng, lý do (BR08, BR14). Có giá trong bảng giá thì không được nhập tay.
 /// </summary>
 public partial class DongNhanViewModel : ObservableObject
 {
@@ -21,10 +21,11 @@ public partial class DongNhanViewModel : ObservableObject
         _giaTra = dong.DonGia;
         _phutTra = dong.ThoiLuong;
 
-        // Dòng đã nhập tay lúc lập thì giữ nhập tay, điền sẵn giá trị cũ.
+        // Dòng đã nhập tay lúc lập (vượt cân) thì điền sẵn giá trị cũ; tra lại giá khi mở form sẽ quyết định có còn nhập tay không.
         if (!string.IsNullOrWhiteSpace(dong.GhiChu))
         {
             _nhapTay = true;
+            _coGiaTra = false;
             _donGiaNhap = dong.DonGia.ToString("0", CultureInfo.InvariantCulture);
             _thoiLuongNhap = dong.ThoiLuong.ToString(CultureInfo.InvariantCulture);
             _ghiChu = dong.GhiChu;
@@ -48,7 +49,6 @@ public partial class DongNhanViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(KhongCoGia))]
     [NotifyPropertyChangedFor(nameof(MoiHienThi))]
-    [NotifyPropertyChangedFor(nameof(DuocTichNhapTay))]
     private bool _coGiaTra = true;
 
     [ObservableProperty]
@@ -74,7 +74,12 @@ public partial class DongNhanViewModel : ObservableObject
     [ObservableProperty]
     private string _ghiChu = string.Empty;
 
-    partial void OnCoGiaTraChanged(bool value) => ThayDoi?.Invoke();
+    partial void OnCoGiaTraChanged(bool value)
+    {
+        // Nhập tay chỉ khi không có khoảng cân phù hợp.
+        NhapTay = !value;
+        ThayDoi?.Invoke();
+    }
 
     partial void OnGiaTraChanged(decimal value) => ThayDoi?.Invoke();
 
@@ -87,9 +92,6 @@ public partial class DongNhanViewModel : ObservableObject
     partial void OnThoiLuongNhapChanged(string value) => ThayDoi?.Invoke();
 
     public bool KhongCoGia => !CoGiaTra;
-
-    /// <summary>Chỉ được bỏ nhập tay khi bảng giá có khoảng phù hợp.</summary>
-    public bool DuocTichNhapTay => CoGiaTra;
 
     /// <summary>Giá, thời lượng đang áp dụng; null nếu chưa hợp lệ.</summary>
     public (decimal DonGia, int ThoiLuong)? GiaTriMoi
@@ -162,6 +164,8 @@ public partial class NhanThuCungViewModel : HopThoaiViewModel
 
         _canNang = QuyTacDichVu.KgHienThi(thongTin.CanNangLucLap);
         TinhTong();
+        // Tra giá ngay khi mở để biết dòng nào nằm trong khoảng cân (dùng giá bảng giá), dòng nào phải nhập tay.
+        _ = TraGiaAsync();
     }
 
     public string TieuDe => $"Nhận thú cưng: {_thongTin.Phieu.TenThuCung}";
@@ -208,17 +212,14 @@ public partial class NhanThuCungViewModel : HopThoaiViewModel
         {
             var dong = CacDong.FirstOrDefault(x => x.MaDv == g.MaDv);
             if (dong is null) continue;
-            dong.CoGiaTra = g.CoGia;
             if (g.CoGia)
             {
                 dong.GiaTra = g.DonGia;
                 dong.PhutTra = g.ThoiLuong;
             }
-            else
-            {
-                // Không có khoảng phù hợp: bắt buộc nhập tay.
-                dong.NhapTay = true;
-            }
+            // Có khoảng cân phù hợp thì dùng giá bảng giá; không có thì bắt buộc nhập tay (BR08).
+            dong.CoGiaTra = g.CoGia;
+            dong.NhapTay = !g.CoGia;
         }
         TinhTong();
     }

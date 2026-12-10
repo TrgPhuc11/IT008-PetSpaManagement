@@ -57,6 +57,9 @@ public sealed record PhieuTheoDoiDto(
 
     public bool CoTheHoanTat => TrangThai == TrangThaiPhieu.DangThucHien;
 
+    /// <summary>Phân công (hoặc đổi) Groomer trước khi bắt đầu chăm sóc (UC13).</summary>
+    public bool CoThePhanCong => TrangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaNhanThuCung;
+
     public bool CoTheDoiLong =>
         TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien || ChoKhachDon;
 }

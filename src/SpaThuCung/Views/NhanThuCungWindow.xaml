@@ -67,9 +67,6 @@
                                                    FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
                                                    Foreground="{StaticResource MauCanhBaoChu}"
                                                    Visibility="{Binding KhongCoGia, Converter={StaticResource BoolToVis}}" />
-                                        <CheckBox Content="Nhập tay giá, thời lượng" Margin="0,6,0,0"
-                                                  IsChecked="{Binding NhapTay, Mode=TwoWay}"
-                                                  IsEnabled="{Binding DuocTichNhapTay}" />
                                         <Grid Margin="0,6,0,0" Visibility="{Binding NhapTay, Converter={StaticResource BoolToVis}}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="*" />

@@ -23,6 +23,7 @@ public class HopThoaiService : IHopThoaiService
             LapLichTuanViewModel vm => new LapLichTuanWindow(vm),
             NhanThuCungViewModel vm => new NhanThuCungWindow(vm),
             DoiLongViewModel vm => new DoiLongWindow(vm),
+            PhanCongGroomerViewModel vm => new PhanCongGroomerWindow(vm),
             _ => throw new ArgumentException("Chưa có hộp thoại cho ViewModel này.", nameof(viewModel)),
         };
 

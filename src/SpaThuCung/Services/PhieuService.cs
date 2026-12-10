@@ -93,7 +93,6 @@ public class PhieuService : IPhieuService
         {
             gioHen = bayGio;
             if (phieu.MaLong is null) return KetQua<KetQuaLapPhieu>.Loi("Chọn lồng Walk-in trống cho thú cưng.");
-            if (phieu.MaGroomer is null) return KetQua<KetQuaLapPhieu>.Loi("Chọn Groomer cho phiếu Walk-in.");
         }
         else
         {
@@ -152,6 +151,10 @@ public class PhieuService : IPhieuService
 
                 if (d.NhapTay)
                 {
+                    // BR08: chỉ nhập tay khi cân nặng không thuộc khoảng cân nào trong bảng giá.
+                    if (QuyTacDichVu.TimDongGia(dv.BangGia, tc.Loai, phieu.CanNang) is not null)
+                        return KetQua<KetQuaLapPhieu>.Loi(
+                            $"{dv.TenDv} đã có giá cho {tc.Loai} {QuyTacDichVu.KgHienThi(phieu.CanNang)} kg, không nhập tay được.");
                     var loi = QuyTacPhieu.KiemTraNhapTay(d.DonGia, d.ThoiLuong, d.GhiChu);
                     if (loi is not null) return KetQua<KetQuaLapPhieu>.Loi($"{dv.TenDv}: {loi}");
 
@@ -206,11 +209,12 @@ public class PhieuService : IPhieuService
                 ChiTiet = chiTiet,
             };
 
+            var groomerHienThi = groomer is null ? "chưa phân công Groomer" : $"Groomer {groomer.HoTen}";
             if (laWalkIn)
             {
                 // Walk-in: lập phiếu cũng là nhận thú cưng (cân, gán lồng, phân công) nên ghi nhật ký Nhận thú cưng.
                 nhatKy.Insert(0, TaoNhatKy(nv.MaNv, bayGio, HanhDongNhatKy.NhanThuCung,
-                    $"Walk-in: cân {QuyTacDichVu.KgHienThi(phieu.CanNang)} kg, lồng {longGan!.TenLong}, Groomer {groomer!.HoTen}."));
+                    $"Walk-in: cân {QuyTacDichVu.KgHienThi(phieu.CanNang)} kg, lồng {longGan!.TenLong}, {groomerHienThi}."));
             }
             p.NhatKy = nhatKy;
 
@@ -222,9 +226,8 @@ public class PhieuService : IPhieuService
             await gd.CommitAsync();
 
             var tb = laWalkIn
-                ? $"Đã lập phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} (Walk-in) cho {tc.Ten}, lồng {longGan!.TenLong}, Groomer {groomer!.HoTen}."
-                : $"Đã đặt lịch {QuyTacPhieu.MaHienThi(p.MaPhieu)} cho {tc.Ten} lúc {QuyTacPhieu.NgayGio(gioHen)}"
-                  + (groomer is null ? ", chưa phân công Groomer." : $", Groomer {groomer.HoTen}.");
+                ? $"Đã lập phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} (Walk-in) cho {tc.Ten}, lồng {longGan!.TenLong}, {groomerHienThi}."
+                : $"Đã đặt lịch {QuyTacPhieu.MaHienThi(p.MaPhieu)} cho {tc.Ten} lúc {QuyTacPhieu.NgayGio(gioHen)}, {groomerHienThi}.";
             if (canCu != phieu.CanNang)
                 tb += $" Đã cập nhật cân nặng của {tc.Ten}: {QuyTacDichVu.KgHienThi(canCu)} → {QuyTacDichVu.KgHienThi(phieu.CanNang)} kg.";
             return KetQua<KetQuaLapPhieu>.Ok(new KetQuaLapPhieu(p.MaPhieu, p.TrangThai, gioHen, tongTien, tongPhut), tb);

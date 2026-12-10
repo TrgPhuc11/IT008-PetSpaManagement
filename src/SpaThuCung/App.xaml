@@ -26,6 +26,38 @@
             <SolidColorBrush x:Key="MauOkChu" Color="#33561E" />
             <SolidColorBrush x:Key="MauCanhBaoNen" Color="#FDF1CC" />
             <SolidColorBrush x:Key="MauCanhBaoChu" Color="#6B4E00" />
+            <SolidColorBrush x:Key="MauChonXam" Color="#ECE9E4" />
+            <SolidColorBrush x:Key="MauRoChuotDong" Color="#F5F2EC" />
+
+            <!-- Dòng trong danh sách chọn (ListBox): chọn thì nền xám mờ, chữ giữ màu tối. Thay màu chọn mặc định
+                 của WPF UI (nền accent đậm). Dùng qua ItemContainerStyle. -->
+            <Style x:Key="DongDanhSach" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="{StaticResource MauChu}" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Vo" Margin="4,2" CornerRadius="4" MinHeight="36"
+                                    Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                                <ContentPresenter Margin="12,8" VerticalAlignment="Center" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauRoChuotDong}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauChonXam}" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.5" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
