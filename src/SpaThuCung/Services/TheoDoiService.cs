@@ -43,25 +43,62 @@ public class TheoDoiService : ITheoDoiService
         }
     }
 
-    public async Task<KetQua<List<PhieuTheoDoiDto>>> LayLichHenAsync(DateTime ngay, string? trangThai)
+    public async Task<KetQua<LichTuanDto>> LayLichTuanAsync(DateTime ngay, string? trangThai)
     {
-        if (!_phien.DaDangNhap) return KetQua<List<PhieuTheoDoiDto>>.Loi(LoiChuaDangNhap);
+        if (!_phien.DaDangNhap) return KetQua<LichTuanDto>.Loi(LoiChuaDangNhap);
         if (trangThai is not null && !TrangThaiPhieu.TatCa.Contains(trangThai))
-            return KetQua<List<PhieuTheoDoiDto>>.Loi("Trạng thái không hợp lệ.");
+            return KetQua<LichTuanDto>.Loi("Trạng thái không hợp lệ.");
 
         try
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
-            var tu = ngay.Date;
-            var den = tu.AddDays(1);
-            var truyVan = TruyVanPhieu(db).Where(p => p.NgayGioHen >= tu && p.NgayGioHen < den);
+            var thuHai = QuyTacPhieu.DauTuan(ngay);
+            var den = thuHai.AddDays(7);
+            var truyVan = TruyVanPhieu(db).Where(p => p.NgayGioHen >= thuHai && p.NgayGioHen < den);
             if (trangThai is not null) truyVan = truyVan.Where(p => p.TrangThai == trangThai);
             var ds = await truyVan.OrderBy(p => p.NgayGioHen).ThenBy(p => p.MaPhieu).ToListAsync();
-            return KetQua<List<PhieuTheoDoiDto>>.Ok(await TaoDtoAsync(db, ds));
+
+            var (gioMo, gioDong) = QuyTacPhieu.KhungGioLich(await DocCacCaAsync(db));
+            return KetQua<LichTuanDto>.Ok(new LichTuanDto(thuHai, gioMo, gioDong, await TaoDtoAsync(db, ds)));
         }
         catch (Exception)
         {
-            return KetQua<List<PhieuTheoDoiDto>>.Loi(LoiKetNoi);
+            return KetQua<LichTuanDto>.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua<PhieuTheoDoiDto?>> TimPhieuGanNhatAsync(string tuKhoa, DateTime thuHaiTuanDangXem)
+    {
+        if (!_phien.DaDangNhap) return KetQua<PhieuTheoDoiDto?>.Loi(LoiChuaDangNhap);
+        var tk = TimKiemChu.BoDau(tuKhoa.Trim());
+        if (tk.Length == 0) return KetQua<PhieuTheoDoiDto?>.Ok(null);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var tatCa = await db.PhieuDichVu.AsNoTracking()
+                .Select(p => new
+                {
+                    p.MaPhieu,
+                    p.NgayGioHen,
+                    Ten = p.ThuCung!.Ten,
+                    Khach = p.ThuCung.KhachHang!.HoTen,
+                    Sdt = p.ThuCung.KhachHang.Sdt,
+                })
+                .ToListAsync();
+            var khop = tatCa.Where(x => TimKiemChu.Khop(tk, x.Ten, x.Khach, x.Sdt)).ToList();
+
+            var sau = thuHaiTuanDangXem.AddDays(7);
+            var chon = khop.Where(x => x.NgayGioHen >= sau).OrderBy(x => x.NgayGioHen).FirstOrDefault()
+                       ?? khop.Where(x => x.NgayGioHen < thuHaiTuanDangXem).OrderByDescending(x => x.NgayGioHen).FirstOrDefault();
+            if (chon is null) return KetQua<PhieuTheoDoiDto?>.Ok(null);
+
+            var phieu = await TruyVanPhieu(db).FirstAsync(x => x.MaPhieu == chon.MaPhieu);
+            return KetQua<PhieuTheoDoiDto?>.Ok((await TaoDtoAsync(db, new List<PhieuDichVu> { phieu }))[0]);
+        }
+        catch (Exception)
+        {
+            return KetQua<PhieuTheoDoiDto?>.Loi(LoiKetNoi);
         }
     }
 
@@ -473,6 +510,208 @@ public class TheoDoiService : ITheoDoiService
         }
     }
 
+    // ---------- Dời lịch, báo trễ ----------
+
+    public async Task<KetQua<ThongTinDoiGioDto>> LayThongTinDoiGioAsync(int maPhieu)
+    {
+        if (!_phien.DaDangNhap) return KetQua<ThongTinDoiGioDto>.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var p = await TruyVanPhieu(db).FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua<ThongTinDoiGioDto>.Loi(LoiKhongThayPhieu);
+            if (p.TrangThai != TrangThaiPhieu.DaDatLich)
+                return KetQua<ThongTinDoiGioDto>.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ dời lịch hoặc báo trễ cho phiếu Đã đặt lịch.");
+
+            var dto = (await TaoDtoAsync(db, new List<PhieuDichVu> { p }))[0];
+            return KetQua<ThongTinDoiGioDto>.Ok(new ThongTinDoiGioDto(dto, await DocCacCaAsync(db), await DocThoiHanDoiLichAsync(db)));
+        }
+        catch (Exception)
+        {
+            return KetQua<ThongTinDoiGioDto>.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> DoiLichAsync(int maPhieu, DateTime gioHenMoi, bool doKhachBaoTre)
+    {
+        var nv = _phien.NhanVienHienTai;
+        if (!_phien.DaDangNhap || nv is null) return KetQua.Loi(LoiChuaDangNhap);
+
+        var moi = QuyTacPhieu.CatGiay(gioHenMoi);
+        var bayGio = QuyTacPhieu.CatGiay(DateTime.Now);
+        if (moi <= bayGio) return KetQua.Loi("Giờ hẹn mới phải sau thời điểm hiện tại.");
+        if (moi.Date > bayGio.Date.AddDays(QuyTacPhieu.SoNgayDatTruocToiDa))
+            return KetQua.Loi($"Chỉ đặt lịch trước tối đa {QuyTacPhieu.SoNgayDatTruocToiDa} ngày.");
+        if (moi.Minute % QuyTacPhieu.BuocGioHen != 0)
+            return KetQua.Loi($"Giờ hẹn chọn theo mốc {QuyTacPhieu.BuocGioHen} phút.");
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung).Include(x => x.Groomer)
+                .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+            if (p.TrangThai != TrangThaiPhieu.DaDatLich)
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ dời lịch cho phiếu Đã đặt lịch.");
+            if (moi == p.NgayGioHen) return KetQua.Loi("Giờ hẹn mới trùng giờ hẹn hiện tại.");
+
+            // Thời hạn dời lịch (FR14). Dời sang ngày khác vì báo trễ làm giờ xong vượt giờ đóng cửa thì không áp dụng.
+            if (!doKhachBaoTre)
+            {
+                var thoiHan = await DocThoiHanDoiLichAsync(db);
+                if (p.NgayGioHen - bayGio < TimeSpan.FromHours(thoiHan))
+                    return KetQua.Loi($"Phiếu hẹn {QuyTacPhieu.NgayGio(p.NgayGioHen)}, dời lịch phải trước giờ hẹn ít nhất {thoiHan} giờ. "
+                                      + "Khách báo trễ thì dùng Báo trễ.");
+            }
+
+            var loiDong = await KiemTraGioXongAsync(db, moi, p.TongThoiGian);
+            if (loiDong is not null) return KetQua.Loi(loiDong);
+
+            var (ca, loiCa) = await PhieuService.DocCaVaGroomerAsync(db, moi);
+            if (ca is null) return KetQua.Loi(loiCa!);
+
+            var cu = p.NgayGioHen;
+            var ghiChuGroomer = GanLaiGroomerTheoCa(p, nv.MaNv, bayGio, ca, cu);
+            p.NgayGioHen = moi;
+            p.NhatKy.Add(TaoNhatKy(nv.MaNv, bayGio,
+                doKhachBaoTre ? HanhDongNhatKy.DoiDoKhachBaoTre : HanhDongNhatKy.DoiGioHen,
+                $"{QuyTacPhieu.NgayGio(cu)} → {QuyTacPhieu.NgayGio(moi)}"));
+            await db.SaveChangesAsync();
+            await gd.CommitAsync();
+
+            var tb = $"Đã dời lịch {p.ThuCung!.Ten} ({QuyTacPhieu.MaHienThi(p.MaPhieu)}) sang {QuyTacPhieu.NgayGio(moi)}.";
+            return KetQua.Ok(tb + ghiChuGroomer);
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (InvalidOperationException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> BaoTreAsync(int maPhieu, int phutTre)
+    {
+        var nv = _phien.NhanVienHienTai;
+        if (!_phien.DaDangNhap || nv is null) return KetQua.Loi(LoiChuaDangNhap);
+        if (phutTre <= 0 || phutTre % QuyTacPhieu.BuocGioHen != 0 || phutTre > QuyTacPhieu.PhutBaoTreToiDa)
+            return KetQua.Loi($"Số phút báo trễ chọn theo bội số {QuyTacPhieu.BuocGioHen}, tối đa {QuyTacPhieu.PhutBaoTreToiDa} phút.");
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung).Include(x => x.Groomer).Include(x => x.NhatKy)
+                .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+            if (p.TrangThai != TrangThaiPhieu.DaDatLich)
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ báo trễ cho phiếu Đã đặt lịch.");
+            if (p.NhatKy.Any(x => x.HanhDong == HanhDongNhatKy.DoiDoKhachBaoTre))
+                return KetQua.Loi("Phiếu này đã báo trễ một lần, mỗi phiếu chỉ báo trễ một lần.");
+
+            var bayGio = QuyTacPhieu.CatGiay(DateTime.Now);
+            var cu = p.NgayGioHen;
+            var moi = cu.AddMinutes(phutTre);
+            if (moi <= bayGio) return KetQua.Loi($"Giờ hẹn mới {QuyTacPhieu.Gio(moi)} đã qua, hãy chọn số phút trễ lớn hơn.");
+
+            var loiDong = await KiemTraGioXongAsync(db, moi, p.TongThoiGian);
+            if (loiDong is not null)
+                return KetQua.Loi(loiDong + " Hỏi khách dời sang ngày khác, nếu không dời thì huỷ phiếu (không tính Không đến).");
+
+            var (ca, loiCa) = await PhieuService.DocCaVaGroomerAsync(db, moi);
+            if (ca is null) return KetQua.Loi(loiCa!);
+
+            var ghiChuGroomer = GanLaiGroomerTheoCa(p, nv.MaNv, bayGio, ca, cu);
+            p.NgayGioHen = moi;
+            p.NhatKy.Add(TaoNhatKy(nv.MaNv, bayGio, HanhDongNhatKy.DoiDoKhachBaoTre,
+                $"{QuyTacPhieu.NgayGio(cu)} → {QuyTacPhieu.NgayGio(moi)} (trễ {phutTre} phút)"));
+            await db.SaveChangesAsync();
+            await gd.CommitAsync();
+
+            return KetQua.Ok($"{p.ThuCung!.Ten} ({QuyTacPhieu.MaHienThi(p.MaPhieu)}) báo trễ {phutTre} phút, "
+                             + $"giờ hẹn sửa thành {QuyTacPhieu.NgayGio(moi)}." + ghiChuGroomer);
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (InvalidOperationException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    /// <summary>
+    /// Sau khi giờ hẹn đổi: Groomer của phiếu không có lịch đúng ca mới thì bỏ phân công (ghi nhật ký, phân công lại sau);
+    /// còn lịch thì thêm cảnh báo quá tải (BR11) vào thông báo. Phút Groomer đã nhận không tính lại chính phiếu này.
+    /// </summary>
+    private static string GanLaiGroomerTheoCa(
+        PhieuDichVu p, int maNv, DateTime bayGio, CaCuaGioHenDto ca, DateTime gioCu)
+    {
+        if (p.MaGroomer is null) return string.Empty;
+
+        var groomer = ca.Groomer.FirstOrDefault(x => x.MaNv == p.MaGroomer);
+        if (groomer is null)
+        {
+            var ten = p.Groomer?.HoTen ?? "Groomer";
+            p.NhatKy.Add(TaoNhatKy(maNv, bayGio, HanhDongNhatKy.DoiGroomer, $"{ten} → Chưa phân công"));
+            p.MaGroomer = null;
+            return $" {ten} không có lịch {ca.Ca.TenCa} ngày {ca.GioHen:dd/MM/yyyy} nên phiếu chuyển về Chưa phân công, hãy phân công lại.";
+        }
+
+        // Phiếu này đã được tính vào phút của Groomer nếu giờ cũ nằm trong cùng ca, cùng ngày.
+        var dauCa = ca.GioHen.Date + ca.Ca.GioBatDau;
+        var cuoiCa = ca.GioHen.Date + ca.Ca.GioKetThuc;
+        var daTinh = gioCu >= dauCa && gioCu < cuoiCa;
+        var phut = daTinh ? Math.Max(0, groomer.PhutDaNhan - p.TongThoiGian) : groomer.PhutDaNhan;
+        var canhBao = QuyTacPhieu.CanhBaoQuaTai(ca.Ca, ca.GioHen, p.TongThoiGian, groomer with { PhutDaNhan = phut });
+        return canhBao.Count > 0 ? " Lưu ý: " + string.Join(" ", canhBao) : string.Empty;
+    }
+
+    /// <summary>
+    /// Lỗi nếu giờ xong dự kiến vượt giờ đóng cửa cộng mức cho phép lố của ca muộn nhất (cùng quy tắc với báo trễ, BR14).
+    /// </summary>
+    private static async Task<string?> KiemTraGioXongAsync(SpaDbContext db, DateTime gioHen, int tongThoiGian)
+    {
+        var cacCa = await DocCacCaAsync(db);
+        var gioLo = QuyTacPhieu.GioXongToiDa(cacCa);
+        if (gioLo is null) return "Chưa có ca làm việc nào đang sử dụng.";
+        var xong = gioHen.AddMinutes(tongThoiGian);
+        var gioiHan = gioHen.Date + gioLo.Value;
+        return xong > gioiHan
+            ? $"Giờ xong dự kiến {QuyTacPhieu.Gio(xong)} vượt giờ đóng cửa cộng mức cho phép ({QuyTacPhieu.Gio(gioiHan)})."
+            : null;
+    }
+
+    private static async Task<List<CaLamViecDto>> DocCacCaAsync(SpaDbContext db) =>
+        (await db.CaLamViec.AsNoTracking().Where(x => x.DangSuDung).ToListAsync())
+            .Select(x => new CaLamViecDto(x.MaCa, x.TenCa, x.GioBatDau, x.GioKetThuc, x.PhutVuotChoPhep,
+                x.SoLeTan, x.SoGroomer, x.DangSuDung))
+            .ToList();
+
+    /// <summary>Thời hạn dời lịch (giờ); chưa có dòng cấu hình thì dùng mặc định.</summary>
+    private static async Task<int> DocThoiHanDoiLichAsync(SpaDbContext db)
+    {
+        var macDinh = QuyTacCauHinh.TimThongSo(MaCauHinh.ThoiHanDoiLich)!.MacDinh;
+        var gt = await db.CauHinh.AsNoTracking().Where(x => x.MaCauHinh == MaCauHinh.ThoiHanDoiLich)
+            .Select(x => x.GiaTri).FirstOrDefaultAsync();
+        return int.TryParse(gt, out var so) && so >= 0 ? so : macDinh;
+    }
+
     // ---------- Phân công Groomer ----------
 
     public async Task<KetQua<CaCuaGioHenDto>> LayGroomerDePhanCongAsync(int maPhieu)
@@ -578,7 +817,7 @@ public class TheoDoiService : ITheoDoiService
             return $"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ nhận thú cưng của phiếu Đã đặt lịch.";
         if (p.NgayGioHen.Date != DateTime.Today)
             return $"Phiếu hẹn ngày {p.NgayGioHen:dd/MM/yyyy}, chỉ nhận thú cưng đúng ngày hẹn. "
-                   + "Cần đổi ngày thì dời lịch (sẽ có ở đợt sau).";
+                   + "Cần đổi ngày thì bấm Dời lịch.";
         return null;
     }
 
@@ -617,12 +856,20 @@ public class TheoDoiService : ITheoDoiService
                 .Where(p => p.MaGroomer != null && cacGroomer.Contains(p.MaGroomer.Value) && chuaXong.Contains(p.TrangThai))
                 .ToListAsync();
 
+        var maPhieu = ds.Select(p => p.MaPhieu).ToList();
+        var daBaoTre = maPhieu.Count == 0
+            ? new HashSet<int>()
+            : (await db.NhatKyPhieu.AsNoTracking()
+                .Where(n => maPhieu.Contains(n.MaPhieu) && n.HanhDong == HanhDongNhatKy.DoiDoKhachBaoTre)
+                .Select(n => n.MaPhieu).Distinct().ToListAsync()).ToHashSet();
+
         return ds.Select(p => new PhieuTheoDoiDto(
             p.MaPhieu, p.MaThuCung, p.ThuCung!.Ten, p.ThuCung.Loai,
             p.ThuCung.KhachHang?.HoTen ?? string.Empty, p.ThuCung.KhachHang?.Sdt ?? string.Empty,
             p.TrangThai, p.NguonTiepNhan, p.NgayGioHen, p.GioNhan, p.GioBatDau, p.GioTra,
             p.MaLong, p.Long?.TenLong, p.MaGroomer, p.Groomer?.HoTen,
-            p.TongTien, p.TongThoiGian, p.TtThanhToan, GioXongDuKien(p, lienQuan), p.LyDoHuy)).ToList();
+            p.TongTien, p.TongThoiGian, p.TtThanhToan, GioXongDuKien(p, lienQuan), p.LyDoHuy,
+            daBaoTre.Contains(p.MaPhieu))).ToList();
     }
 
     /// <summary>

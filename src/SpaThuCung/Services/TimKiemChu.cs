@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace SpaThuCung.ViewModels;
+namespace SpaThuCung.Services;
 
 /// <summary>So khớp chuỗi tìm kiếm không phân biệt hoa thường và dấu tiếng Việt.</summary>
 public static class TimKiemChu

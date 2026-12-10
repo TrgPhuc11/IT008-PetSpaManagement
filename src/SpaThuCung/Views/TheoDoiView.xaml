@@ -1,7 +1,8 @@
 <UserControl x:Class="SpaThuCung.Views.TheoDoiView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:local="clr-namespace:SpaThuCung.Views">
 
     <UserControl.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVis" />
@@ -105,7 +106,7 @@
         <TextBlock Grid.Row="0" Text="Theo dõi thú cưng và lịch hẹn" FontSize="24" FontWeight="SemiBold"
                    Foreground="{StaticResource MauChu}" />
         <TextBlock Grid.Row="1" Margin="0,4,0,12" Style="{StaticResource ChuPhu}"
-                   Text="Chọn một phiếu để nhận thú cưng, bắt đầu hoặc hoàn tất chăm sóc, đổi lồng. Khách đến đúng ngày hẹn mới nhận được." />
+                   Text="Thú cưng tại tiệm: bắt đầu hoặc hoàn tất chăm sóc, đổi lồng. Lịch hẹn: bấm vào một phiếu trên lịch để nhận thú cưng khi khách đến, dời lịch hoặc báo trễ." />
 
         <Border Grid.Row="2" Margin="0,0,0,12" Padding="12,8" CornerRadius="4"
                 Visibility="{Binding CoThongBao, Converter={StaticResource BoolToVis}}">
@@ -140,7 +141,16 @@
         </Border>
 
         <!-- Thao tác trên phiếu đang chọn -->
-        <Border Grid.Row="3" Style="{StaticResource The}" Margin="0,0,0,12">
+        <Border Grid.Row="3" Margin="0,0,0,12">
+            <Border.Style>
+                <Style TargetType="Border" BasedOn="{StaticResource The}">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding TabChon}" Value="1">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -179,9 +189,9 @@
             </Grid>
         </Border>
 
-        <TabControl Grid.Row="4" Background="Transparent">
+        <TabControl Grid.Row="4" Background="Transparent" SelectedIndex="{Binding TabChon, Mode=TwoWay}">
             <!-- Tab 1: thú cưng đang ở tiệm + lồng -->
-            <TabItem Header="Đang ở tiệm">
+            <TabItem Header="Thú cưng tại tiệm">
                 <Grid Margin="0,12,0,0">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -239,47 +249,314 @@
                 </Grid>
             </TabItem>
 
-            <!-- Tab 2: lịch hẹn theo ngày -->
-            <TabItem Header="Lịch hẹn theo ngày">
+            <!-- Tab 2: lịch hẹn dạng tuần -->
+            <TabItem Header="Lịch hẹn">
                 <Grid Margin="0,12,0,0">
                     <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
-                        <ui:Button Content="◀" Style="{StaticResource NutPhu}" Width="40" Command="{Binding NgayTruocCommand}" />
-                        <DatePicker SelectedDate="{Binding NgayLich, Mode=TwoWay}" Width="150" Height="36" Margin="0,0,8,0" />
-                        <ui:Button Content="▶" Style="{StaticResource NutPhu}" Width="40" Command="{Binding NgaySauCommand}" />
-                        <ui:Button Content="Hôm nay" Style="{StaticResource NutPhu}" Command="{Binding HomNayCommand}" />
-                        <ComboBox Width="220" Height="36" ItemsSource="{Binding CacTrangThai}"
-                                  SelectedItem="{Binding TrangThaiLoc, Mode=TwoWay}" DisplayMemberPath="HienThi" />
-                        <TextBlock Text="{Binding TieuDeLich}" Style="{StaticResource ChuPhu}" VerticalAlignment="Center" Margin="16,0,0,0" />
-                    </StackPanel>
-
-                    <Border Grid.Row="1" Style="{StaticResource The}" Padding="0">
-                        <DataGrid Style="{StaticResource Bang}" ItemsSource="{Binding LichHen}"
-                                  SelectedItem="{Binding PhieuChon, Mode=TwoWay}">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Giờ hẹn" Width="130" Binding="{Binding GioHenHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Mã" Width="80" Binding="{Binding MaHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Thú cưng" Width="*" MinWidth="130" Binding="{Binding ThuCungHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Khách" Width="*" MinWidth="130" Binding="{Binding KhachHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Nguồn" Width="90" Binding="{Binding NguonTiepNhan, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Trạng thái" Width="170" Binding="{Binding TrangThaiHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Groomer" Width="130" Binding="{Binding GroomerHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                                <DataGridTextColumn Header="Tổng tiền" Width="110" Binding="{Binding TongTienHienThi, Mode=OneWay}"
-                                                    ElementStyle="{StaticResource ChuODuLieu}" />
-                            </DataGrid.Columns>
-                        </DataGrid>
+                    <!-- Thanh công cụ: chuyển tuần, tra cứu, lọc trạng thái -->
+                    <Border Grid.Row="0" Style="{StaticResource The}" Margin="0,0,0,12" Padding="12,10">
+                        <DockPanel LastChildFill="True">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding TomTatTuan}" Style="{StaticResource ChuPhu}"
+                                       VerticalAlignment="Center" Margin="12,0,0,0" />
+                            <ui:Button DockPanel.Dock="Right" Content="Tải lại" Style="{StaticResource NutPhu}" Margin="12,0,0,0"
+                                       Command="{Binding TaiLaiCommand}" />
+                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                <ui:Button Content="◀" Style="{StaticResource NutPhu}" Width="40"
+                                           AutomationProperties.Name="Tuần trước" Command="{Binding TuanTruocCommand}" />
+                                <ui:Button Content="▶" Style="{StaticResource NutPhu}" Width="40"
+                                           AutomationProperties.Name="Tuần sau" Command="{Binding TuanSauCommand}" />
+                                <ui:Button Content="Tuần này" Style="{StaticResource NutPhu}" Command="{Binding TuanNayCommand}" />
+                                <TextBlock Text="{Binding TieuDeTuan}" FontSize="16" FontWeight="SemiBold" MinWidth="150"
+                                           Margin="8,0,16,0" VerticalAlignment="Center" Foreground="{StaticResource MauChu}" />
+                                <ui:TextBox Width="280" Height="36" Margin="0,0,8,0"
+                                            PlaceholderText="Tìm tên khách, SĐT, thú cưng"
+                                            Icon="{ui:SymbolIcon Search24}"
+                                            AutomationProperties.Name="Tra cứu phiếu"
+                                            Text="{Binding TuKhoa, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <ComboBox Width="200" Height="36" ItemsSource="{Binding CacTrangThai}"
+                                          SelectedItem="{Binding TrangThaiLoc, Mode=TwoWay}" DisplayMemberPath="HienThi"
+                                          AutomationProperties.Name="Lọc trạng thái" />
+                            </StackPanel>
+                            <Border />
+                        </DockPanel>
                     </Border>
+
+                    <!-- Gợi ý khi tra cứu không có phiếu khớp ở tuần này -->
+                    <Border Grid.Row="1" Margin="0,0,0,12" Padding="12,8" CornerRadius="4" Background="{StaticResource MauCanhBaoNen}"
+                            Visibility="{Binding CoGoiY, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <ui:Button DockPanel.Dock="Right" Content="Xem phiếu đó" Style="{StaticResource NutPhu}" Margin="12,0,0,0"
+                                       Visibility="{Binding CoNutNhay, Converter={StaticResource BoolToVis}}"
+                                       Command="{Binding NhayDenGoiYCommand}" />
+                            <TextBlock Text="{Binding GoiY}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Foreground="{StaticResource MauCanhBaoChu}" />
+                        </DockPanel>
+                    </Border>
+
+                    <Grid Grid.Row="2">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="320" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Lịch tuần: 7 cột ngày, hàng theo giờ, mỗi phiếu là một khối -->
+                        <Border Grid.Column="0" Style="{StaticResource The}" Padding="0">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="56" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <!-- Tiêu đề các ngày -->
+                                    <ItemsControl Grid.Row="0" Grid.Column="1" ItemsSource="{Binding CotNgay}" Height="56">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="1,0,0,1">
+                                                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                        <TextBlock Text="{Binding TenThuHienThi}" FontSize="12" HorizontalAlignment="Center"
+                                                                   Foreground="{StaticResource MauChuPhu}" />
+                                                        <Border Width="28" Height="28" CornerRadius="14" HorizontalAlignment="Center">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Background" Value="Transparent" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding LaHomNay}" Value="True">
+                                                                            <Setter Property="Background" Value="{StaticResource MauNhan}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                            <TextBlock Text="{Binding So}" FontSize="15" FontWeight="SemiBold"
+                                                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <TextBlock.Style>
+                                                                    <Style TargetType="TextBlock">
+                                                                        <Setter Property="Foreground" Value="{StaticResource MauChu}" />
+                                                                        <Style.Triggers>
+                                                                            <DataTrigger Binding="{Binding LaHomNay}" Value="True">
+                                                                                <Setter Property="Foreground" Value="White" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
+                                                                    </Style>
+                                                                </TextBlock.Style>
+                                                            </TextBlock>
+                                                        </Border>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Nhãn giờ -->
+                                    <ItemsControl Grid.Row="1" Grid.Column="0" ItemsSource="{Binding NhanGio}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="{Binding}" Height="56" FontSize="11" TextAlignment="Right" Margin="0,-7,8,0"
+                                                           Foreground="{StaticResource MauChuPhu}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <!-- Các cột ngày -->
+                                    <ItemsControl Grid.Row="1" Grid.Column="1" ItemsSource="{Binding CotNgay}" Margin="0,8,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <UniformGrid Rows="1" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="1,0,0,0">
+                                                    <ItemsControl ItemsSource="{Binding Khoi}">
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate>
+                                                                <local:LichNgayPanel DoCaoGio="56"
+                                                                                     MauVachGio="{StaticResource MauVienBang}"
+                                                                                     SoGio="{Binding DataContext.SoGio, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                                     PhutBayGio="{Binding PhutBayGio}" />
+                                                            </ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                        <ItemsControl.ItemContainerStyle>
+                                                            <Style TargetType="ContentPresenter">
+                                                                <Setter Property="local:LichNgayPanel.TopPhut" Value="{Binding TopPhut}" />
+                                                                <Setter Property="local:LichNgayPanel.DoDaiPhut" Value="{Binding DoDaiPhut}" />
+                                                                <Setter Property="local:LichNgayPanel.Lan" Value="{Binding Lan}" />
+                                                                <Setter Property="local:LichNgayPanel.SoLan" Value="{Binding SoLan}" />
+                                                            </Style>
+                                                        </ItemsControl.ItemContainerStyle>
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Button Cursor="Hand" Opacity="{Binding DoMo}"
+                                                                        AutomationProperties.Name="{Binding MoTa}"
+                                                                        ToolTip="{Binding MoTa}"
+                                                                        Command="{Binding DataContext.ChonKhoiCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                        CommandParameter="{Binding}">
+                                                                    <Button.Template>
+                                                                        <ControlTemplate TargetType="Button">
+                                                                            <Border CornerRadius="6" BorderThickness="2" Padding="0">
+                                                                                <Border.Style>
+                                                                                    <Style TargetType="Border">
+                                                                                        <Setter Property="BorderBrush" Value="Transparent" />
+                                                                                        <Style.Triggers>
+                                                                                            <DataTrigger Binding="{Binding NoiBat}" Value="True">
+                                                                                                <Setter Property="BorderBrush" Value="#E0A100" />
+                                                                                            </DataTrigger>
+                                                                                            <DataTrigger Binding="{Binding DangChon}" Value="True">
+                                                                                                <Setter Property="BorderBrush" Value="{StaticResource MauChu}" />
+                                                                                            </DataTrigger>
+                                                                                        </Style.Triggers>
+                                                                                    </Style>
+                                                                                </Border.Style>
+                                                                                <Border Background="{Binding Nen}" BorderBrush="{Binding Vach}"
+                                                                                        BorderThickness="3,0,0,0" CornerRadius="4" Padding="5,2" ClipToBounds="True">
+                                                                                    <StackPanel>
+                                                                                        <TextBlock Text="{Binding GioHienThi}" FontSize="11"
+                                                                                                   Foreground="{Binding ChuMau}" TextTrimming="CharacterEllipsis" />
+                                                                                        <TextBlock Text="{Binding TenThuCung}" FontSize="13" FontWeight="SemiBold"
+                                                                                                   Foreground="{Binding ChuMau}" TextTrimming="CharacterEllipsis">
+                                                                                            <TextBlock.Style>
+                                                                                                <Style TargetType="TextBlock">
+                                                                                                    <Style.Triggers>
+                                                                                                        <DataTrigger Binding="{Binding GachNgang}" Value="True">
+                                                                                                            <Setter Property="TextDecorations" Value="Strikethrough" />
+                                                                                                        </DataTrigger>
+                                                                                                    </Style.Triggers>
+                                                                                                </Style>
+                                                                                            </TextBlock.Style>
+                                                                                        </TextBlock>
+                                                                                        <TextBlock Text="{Binding TenKhach}" FontSize="11"
+                                                                                                   Foreground="{Binding ChuMau}" TextTrimming="CharacterEllipsis"
+                                                                                                   Visibility="{Binding HienTenKhach, Converter={StaticResource BoolToVis}}" />
+                                                                                    </StackPanel>
+                                                                                </Border>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </Button.Template>
+                                                                </Button>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Grid>
+                            </ScrollViewer>
+                        </Border>
+
+                        <!-- Chi tiết phiếu đang chọn -->
+                        <Border Grid.Column="2" Style="{StaticResource The}" Padding="16" VerticalAlignment="Top">
+                            <StackPanel>
+                                <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CoPhieuChon}" Value="False">
+                                                    <Setter Property="Visibility" Value="Visible" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <TextBlock Text="Chi tiết phiếu" Style="{StaticResource TieuDeThe}" />
+                                    <TextBlock Style="{StaticResource ChuPhu}"
+                                               Text="Bấm vào một khối trên lịch để xem chi tiết. Từ đây nhận thú cưng khi khách đến, báo trễ hoặc dời sang giờ khác." />
+                                    <TextBlock Text="Màu theo trạng thái" FontSize="12" FontWeight="SemiBold" Margin="0,16,0,6"
+                                               Foreground="{StaticResource MauChuPhu}" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="#F6E4D6" BorderBrush="#A9481F" BorderThickness="3,0,0,0" />
+                                        <TextBlock Text="Đã đặt lịch" FontSize="13" Margin="8,0,0,0" Foreground="{StaticResource MauChu}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="#FDF1CC" BorderBrush="#C9A227" BorderThickness="3,0,0,0" />
+                                        <TextBlock Text="Đã nhận thú cưng" FontSize="13" Margin="8,0,0,0" Foreground="{StaticResource MauChu}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="#E6F0DA" BorderBrush="#5E8F3A" BorderThickness="3,0,0,0" />
+                                        <TextBlock Text="Đang thực hiện chăm sóc" FontSize="13" Margin="8,0,0,0" Foreground="{StaticResource MauChu}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="#ECE9E4" BorderBrush="#9A9082" BorderThickness="3,0,0,0" />
+                                        <TextBlock Text="Hoàn tất chăm sóc" FontSize="13" Margin="8,0,0,0" Foreground="{StaticResource MauChu}" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <Border Width="14" Height="14" CornerRadius="3" Background="#FBE3E0" BorderBrush="#C25B5B" BorderThickness="3,0,0,0" />
+                                        <TextBlock Text="Đã huỷ, Không đến" FontSize="13" Margin="8,0,0,0" Foreground="{StaticResource MauChu}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <StackPanel Visibility="{Binding CoPhieuChon, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="{Binding PhieuChon.TenThuCung}" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{StaticResource MauChu}" TextWrapping="Wrap" />
+                                    <TextBlock FontSize="13" Foreground="{StaticResource MauChuPhu}">
+                                        <Run Text="{Binding PhieuChon.MaHienThi, Mode=OneWay}" /> · <Run Text="{Binding PhieuChon.LoaiThuCung, Mode=OneWay}" />
+                                    </TextBlock>
+                                    <Border HorizontalAlignment="Left" CornerRadius="12" Padding="10,3" Margin="0,10,0,0"
+                                            Background="{StaticResource MauChon}">
+                                        <TextBlock Text="{Binding PhieuChon.TrangThaiHienThi}" FontSize="12" FontWeight="SemiBold"
+                                                   Foreground="{StaticResource MauNhanDam}" />
+                                    </Border>
+
+                                    <Grid Margin="0,14,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="84" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.Row="0" Text="Giờ hẹn" Style="{StaticResource ChuPhu}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding PhieuChon.GioHenHienThi}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{StaticResource MauChu}" />
+                                        <TextBlock Grid.Row="1" Text="Khách" Style="{StaticResource ChuPhu}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding PhieuChon.TenKhach}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,8" Foreground="{StaticResource MauChu}" />
+                                        <TextBlock Grid.Row="2" Text="SĐT" Style="{StaticResource ChuPhu}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding PhieuChon.Sdt}" FontSize="13" Margin="0,0,0,8" Foreground="{StaticResource MauChu}" />
+                                        <TextBlock Grid.Row="3" Text="Groomer" Style="{StaticResource ChuPhu}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding PhieuChon.GroomerHienThi}" FontSize="13" Margin="0,0,0,8" Foreground="{StaticResource MauChu}" />
+                                        <TextBlock Grid.Row="4" Text="Lồng" Style="{StaticResource ChuPhu}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding PhieuChon.LongHienThi}" FontSize="13" Margin="0,0,0,8" Foreground="{StaticResource MauChu}" />
+                                        <TextBlock Grid.Row="5" Text="Xong dự kiến" Style="{StaticResource ChuPhu}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="5" Grid.Column="1" Text="{Binding PhieuChon.GioXongHienThi}" FontSize="13" Margin="0,0,0,8" Foreground="{StaticResource MauChu}" />
+                                        <TextBlock Grid.Row="6" Text="Tổng tiền" Style="{StaticResource ChuPhu}" />
+                                        <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding PhieuChon.TongTienHienThi}" FontSize="13" Foreground="{StaticResource MauChu}" />
+                                    </Grid>
+
+                                    <StackPanel Margin="0,16,0,0">
+                                        <ui:Button Content="Nhận thú cưng" Style="{StaticResource NutChinh}" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,0,8" Command="{Binding NhanThuCungCommand}" />
+                                        <ui:Button Content="Dời lịch" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,0,8" Command="{Binding DoiLichCommand}" />
+                                        <ui:Button Content="{Binding PhieuChon.ChuNutBaoTre}" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,0,8" Command="{Binding BaoTreCommand}" />
+                                        <ui:Button Content="Phân công Groomer" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,0,8" Command="{Binding PhanCongGroomerCommand}" />
+                                        <TextBlock Text="{Binding GhiChuThaoTac}" Style="{StaticResource ChuPhu}" FontSize="12" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Grid>
             </TabItem>
         </TabControl>

@@ -9,8 +9,34 @@ public interface ITheoDoiService
     /// <summary>Phiếu Đã nhận thú cưng, Đang thực hiện chăm sóc và Hoàn tất chăm sóc chờ khách đón (chưa trả thú cưng).</summary>
     Task<KetQua<List<PhieuTheoDoiDto>>> LayDangOTiemAsync();
 
-    /// <summary>Phiếu có giờ hẹn trong một ngày, lọc theo trạng thái nếu có (null = tất cả), sắp theo giờ hẹn.</summary>
-    Task<KetQua<List<PhieuTheoDoiDto>>> LayLichHenAsync(DateTime ngay, string? trangThai);
+    /// <summary>
+    /// Phiếu có giờ hẹn trong tuần chứa một ngày (thứ Hai đến Chủ nhật), lọc theo trạng thái nếu có (null = tất cả),
+    /// kèm khung giờ mở cửa để vẽ lịch tuần.
+    /// </summary>
+    Task<KetQua<LichTuanDto>> LayLichTuanAsync(DateTime ngay, string? trangThai);
+
+    /// <summary>
+    /// Tra cứu: phiếu khớp tên khách, SĐT hoặc tên thú cưng, gần tuần đang xem nhất (ưu tiên tuần sau, không có thì tuần trước);
+    /// DuLieu = null nếu không phiếu nào khớp.
+    /// </summary>
+    Task<KetQua<PhieuTheoDoiDto?>> TimPhieuGanNhatAsync(string tuKhoa, DateTime thuHaiTuanDangXem);
+
+    /// <summary>Dữ liệu cho hộp thoại Dời lịch / Báo trễ của một phiếu Đã đặt lịch.</summary>
+    Task<KetQua<ThongTinDoiGioDto>> LayThongTinDoiGioAsync(int maPhieu);
+
+    /// <summary>
+    /// Dời lịch (UC11, BR15): phiếu Đã đặt lịch sang giờ hẹn mới. Phải trước giờ hẹn cũ ít nhất "thời hạn dời lịch" giờ
+    /// (trừ khi doKhachBaoTre: dời sang ngày khác vì báo trễ làm giờ xong vượt giờ đóng cửa). Giờ mới sau hiện tại,
+    /// theo mốc 15 phút, trong ca, đặt trước tối đa 60 ngày, giờ xong dự kiến không vượt giờ đóng cửa cộng mức cho phép.
+    /// Groomer không có lịch đúng ca mới thì bỏ phân công. Ghi nhật ký.
+    /// </summary>
+    Task<KetQua> DoiLichAsync(int maPhieu, DateTime gioHenMoi, bool doKhachBaoTre);
+
+    /// <summary>
+    /// Khách báo trễ (BR15): mỗi phiếu một lần, giờ hẹn cộng thêm số phút khách báo (9:00 trễ 15 phút thành 9:15),
+    /// không áp thời hạn dời lịch. Giờ xong dự kiến vượt giờ đóng cửa cộng mức cho phép thì báo lỗi để dời sang ngày khác.
+    /// </summary>
+    Task<KetQua> BaoTreAsync(int maPhieu, int phutTre);
 
     /// <summary>Mọi lồng kèm tình trạng Trống / Đang dùng (BR13).</summary>
     Task<KetQua<List<LongTinhTrangDto>>> LayTinhTrangLongAsync();

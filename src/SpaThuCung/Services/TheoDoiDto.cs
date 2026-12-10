@@ -26,7 +26,8 @@ public sealed record PhieuTheoDoiDto(
     int TongThoiGian,
     string TtThanhToan,
     DateTime? GioXongDuKien,
-    string? LyDoHuy)
+    string? LyDoHuy,
+    bool DaBaoTre = false)
 {
     public string MaHienThi => QuyTacPhieu.MaHienThi(MaPhieu);
 
@@ -52,6 +53,15 @@ public sealed record PhieuTheoDoiDto(
 
     /// <summary>Chỉ nhận thú cưng đúng ngày hẹn.</summary>
     public bool CoTheNhan => TrangThai == TrangThaiPhieu.DaDatLich && NgayGioHen.Date == DateTime.Today;
+
+    /// <summary>Dời sang giờ khác khi còn là phiếu Đã đặt lịch (UC11); thời hạn dời lịch do Service kiểm tra.</summary>
+    public bool CoTheDoiLich => TrangThai == TrangThaiPhieu.DaDatLich;
+
+    /// <summary>Khách báo trễ: mỗi phiếu Đã đặt lịch chỉ báo một lần.</summary>
+    public bool CoTheBaoTre => TrangThai == TrangThaiPhieu.DaDatLich && !DaBaoTre;
+
+    /// <summary>Chữ trên nút báo trễ, đã dùng rồi thì nói rõ vì sao nút bị khoá.</summary>
+    public string ChuNutBaoTre => DaBaoTre ? "Đã báo trễ (1 lần/phiếu)" : "Báo trễ";
 
     public bool CoTheBatDau => TrangThai == TrangThaiPhieu.DaNhanThuCung;
 
@@ -96,3 +106,9 @@ public sealed record NhanThuCungMoi(
     int MaLong,
     bool KhachDongY,
     IReadOnlyList<DongDichVuNhap> Dong);
+
+/// <summary>Lịch hẹn của một tuần (thứ Hai đến Chủ nhật) và khung giờ để vẽ lịch.</summary>
+public sealed record LichTuanDto(DateTime ThuHai, TimeSpan GioMo, TimeSpan GioDong, List<PhieuTheoDoiDto> Phieu);
+
+/// <summary>Dữ liệu cho hộp thoại Dời lịch / Báo trễ: phiếu, các ca (mốc giờ, giờ đóng cửa) và thời hạn dời lịch.</summary>
+public sealed record ThongTinDoiGioDto(PhieuTheoDoiDto Phieu, List<CaLamViecDto> CacCa, int ThoiHanDoiLichGio);
