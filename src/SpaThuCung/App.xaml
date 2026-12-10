@@ -47,8 +47,13 @@
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauRoChuotDong}" />
                                 </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Vo" Property="BorderBrush" Value="{StaticResource MauVien}" />
+                                </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
-                                    <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauChonXam}" />
+                                    <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauChon}" />
+                                    <Setter TargetName="Vo" Property="BorderBrush" Value="#E9C9AE" />
+                                    <Setter TargetName="VachNhan" Property="Visibility" Value="Visible" />
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.5" />
@@ -57,6 +62,11 @@
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </Trigger>
+                </Style.Triggers>
             </Style>
         </ResourceDictionary>
     </Application.Resources>
