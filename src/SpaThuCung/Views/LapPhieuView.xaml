@@ -150,6 +150,7 @@
                                     CornerRadius="4">
                                 <ListBox Height="260" ItemsSource="{Binding KetQuaKhach}"
                                          SelectedItem="{Binding KhachTrongDanhSach, Mode=TwoWay}"
+                                         ItemContainerStyle="{StaticResource DongDanhSach}"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          AutomationProperties.Name="Kết quả tìm khách">
                                     <ListBox.ItemTemplate>
@@ -236,6 +237,7 @@
 
                             <ListBox Margin="0,8,0,0" MaxHeight="180" ItemsSource="{Binding CacThuCung}"
                                      SelectedItem="{Binding ThuCungChon, Mode=TwoWay}"
+                                     ItemContainerStyle="{StaticResource DongDanhSach}"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                      Visibility="{Binding CoKhach, Converter={StaticResource BoolToVis}}"
                                      AutomationProperties.Name="Thú cưng của khách">
