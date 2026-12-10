@@ -46,12 +46,13 @@ public class KhachHangService : IKhachHangService
                     k.GhiChu,
                     SoThuCung = k.ThuCung.Count,
                     SoKhongDen = db.PhieuDichVu.Count(p => p.ThuCung!.MaKh == k.MaKh && p.TrangThai == TrangThaiPhieu.KhongDen),
+                    GanNhat = db.PhieuDichVu.Where(p => p.ThuCung!.MaKh == k.MaKh).Max(p => (DateTime?)p.NgayTao),
                 })
                 .ToListAsync();
 
             return KetQua<List<KhachHangDto>>.Ok(ds
                 .Select(k => new KhachHangDto(k.MaKh, k.HoTen, k.Sdt, k.GhiChu, k.SoThuCung, k.SoKhongDen,
-                    k.SoKhongDen >= nguong.DuLieu))
+                    k.SoKhongDen >= nguong.DuLieu, k.GanNhat))
                 .ToList());
         }
         catch (Exception)
