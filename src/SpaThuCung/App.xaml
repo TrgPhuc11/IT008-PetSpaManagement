@@ -26,6 +26,52 @@
             <SolidColorBrush x:Key="MauOkChu" Color="#33561E" />
             <SolidColorBrush x:Key="MauCanhBaoNen" Color="#FDF1CC" />
             <SolidColorBrush x:Key="MauCanhBaoChu" Color="#6B4E00" />
+            <SolidColorBrush x:Key="MauRoChuotDong" Color="#FBF1E8" />
+
+            <!-- Dòng trong danh sách chọn (ListBox): nền nhạt khi chọn, vạch nhấn bên trái, chữ giữ màu tối
+                 để dễ đọc. Thay màu chọn mặc định của WPF UI (nền accent đậm). Dùng qua ItemContainerStyle. -->
+            <Style x:Key="DongDanhSach" TargetType="ListBoxItem">
+                <Setter Property="Foreground" Value="{StaticResource MauChu}" />
+                <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Vo" Margin="4,2" CornerRadius="4" MinHeight="36"
+                                    Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
+                                <Grid>
+                                    <Border x:Name="VachNhan" Width="3" Margin="0,6" CornerRadius="1.5"
+                                            HorizontalAlignment="Left" Background="{StaticResource MauNhan}"
+                                            Visibility="Collapsed" />
+                                    <ContentPresenter Margin="12,8" VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauRoChuotDong}" />
+                                </Trigger>
+                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                    <Setter TargetName="Vo" Property="BorderBrush" Value="{StaticResource MauVien}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauChon}" />
+                                    <Setter TargetName="Vo" Property="BorderBrush" Value="#E9C9AE" />
+                                    <Setter TargetName="VachNhan" Property="Visibility" Value="Visible" />
+                                </Trigger>
+                                <Trigger Property="IsEnabled" Value="False">
+                                    <Setter Property="Opacity" Value="0.5" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+                <Style.Triggers>
+                    <Trigger Property="IsSelected" Value="True">
+                        <Setter Property="FontWeight" Value="SemiBold" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>
