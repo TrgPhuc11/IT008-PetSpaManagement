@@ -9,10 +9,10 @@ namespace SpaThuCung.ViewModels;
 /// <summary>Một lựa chọn Groomer trong form ("Chưa phân công" có Groomer = null).</summary>
 public sealed record LuaChonGroomer(GroomerCaDto? Groomer, string HienThi);
 
-/// <summary>Một mốc giờ hẹn chọn được, ví dụ "09:15".</summary>
+/// <summary>Một mốc giờ hẹn chọn được, hiển thị 12 tiếng ví dụ "09:15 AM".</summary>
 public sealed record MocGio(TimeSpan Gio)
 {
-    public string HienThi => QuyTacPhieu.Gio(Gio);
+    public string HienThi => QuyTacPhieu.Gio12(Gio);
 }
 
 /// <summary>
@@ -23,6 +23,7 @@ public sealed record MocGio(TimeSpan Gio)
 public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 {
     private const int SoKhachHienToiDa = 50;
+    private const int SoKhachGanDay = 8;
     private const string TieuDeHoi = "Lập phiếu";
 
     private readonly IKhachHangService _khachHang;
@@ -121,10 +122,27 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         if (value is not null) _ = TaiThuCungAsync(value.MaKh, null);
     }
 
+    /// <summary>"Khách gần đây" khi ô tìm trống, "Kết quả tìm kiếm" khi đang gõ.</summary>
+    [ObservableProperty]
+    private string _tieuDeDanhSachKhach = "Khách gần đây";
+
     private void LocKhach()
     {
         var tuKhoa = TimKiemChu.BoDau(TuKhoaKhach.Trim());
         KetQuaKhach.Clear();
+
+        // Chưa gõ gì: hiện sẵn các khách vừa lập phiếu gần nhất để chọn nhanh, khỏi phải tìm.
+        if (tuKhoa.Length == 0)
+        {
+            TieuDeDanhSachKhach = "Khách gần đây";
+            foreach (var k in _tatCaKhach
+                         .OrderByDescending(x => x.GanNhat ?? DateTime.MinValue).ThenByDescending(x => x.MaKh)
+                         .Take(SoKhachGanDay))
+                KetQuaKhach.Add(k);
+            return;
+        }
+
+        TieuDeDanhSachKhach = "Kết quả tìm kiếm";
         foreach (var k in _tatCaKhach.Where(x => TimKiemChu.Khop(tuKhoa, x.HoTen, x.Sdt, x.MaHienThi)).Take(SoKhachHienToiDa))
             KetQuaKhach.Add(k);
     }
@@ -211,8 +229,8 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     partial void OnThuCungChonChanged(ThuCungDto? value)
     {
         LoiThuCung = string.Empty;
-        CacDichVu.Clear();
-        TinhTong();
+        // Dịch vụ luôn hiện sẵn; đổi thú cưng thì giá cũ bị xoá cho đến khi tra lại (giữ dịch vụ đã chọn).
+        NapDichVuChuaCoThuCung();
         if (value is null)
         {
             CanNang = string.Empty;
@@ -338,8 +356,29 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     public ObservableCollection<DichVuPhieuViewModel> CacDichVu { get; } = new();
 
+    private const string GhiChuChuaCoThuCung = "Bấm chọn dịch vụ trước hoặc sau đều được. Chọn thú cưng để tính giá và tổng tiền.";
+
     [ObservableProperty]
-    private string _ghiChuDichVu = "Chọn thú cưng để xem dịch vụ và giá.";
+    private string _ghiChuDichVu = GhiChuChuaCoThuCung;
+
+    /// <summary>Các dịch vụ đang cung cấp (mã, tên), tải một lần để hiện sẵn khi chưa chọn thú cưng.</summary>
+    private List<(int MaDv, string TenDv)> _dsDichVu = new();
+
+    /// <summary>Hiện danh sách dịch vụ chưa có giá (chưa chọn thú cưng), giữ các dịch vụ đã bấm chọn.</summary>
+    private void NapDichVuChuaCoThuCung()
+    {
+        var cu = CacDichVu.ToDictionary(x => x.MaDv);
+        CacDichVu.Clear();
+        foreach (var (maDv, tenDv) in _dsDichVu)
+        {
+            var dong = DichVuPhieuViewModel.ChuaCoThuCung(maDv, tenDv, TinhTong);
+            if (cu.TryGetValue(maDv, out var dongCu) && dongCu.Chon) dong.Chon = true;
+            CacDichVu.Add(dong);
+        }
+
+        GhiChuDichVu = GhiChuChuaCoThuCung;
+        TinhTong();
+    }
 
     [ObservableProperty]
     private string _tongTienHienThi = "0";
@@ -505,9 +544,9 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         {
             _caHienTai = kqCa.DuLieu!;
             var ca = _caHienTai.Ca;
-            ThongTinCa = $"{ca.TenCa} {QuyTacPhieu.Gio(ca.GioBatDau)}–{QuyTacPhieu.Gio(ca.GioKetThuc)} · "
+            ThongTinCa = $"{ca.TenCa} {QuyTacPhieu.Gio12(ca.GioBatDau)}–{QuyTacPhieu.Gio12(ca.GioKetThuc)} · "
                          + $"{_caHienTai.Groomer.Count} Groomer có lịch"
-                         + (LaWalkIn ? $" · giờ tiếp nhận {QuyTacPhieu.Gio(gioHen.Value)}" : string.Empty);
+                         + (LaWalkIn ? $" · giờ tiếp nhận {QuyTacPhieu.Gio12(gioHen.Value)}" : string.Empty);
             if (_caHienTai.Groomer.Count == 0)
                 LoiCa = $"{ca.TenCa} ngày {gioHen.Value:dd/MM/yyyy} chưa có Groomer trong lịch làm việc nên chưa nhận phiếu được (BR10).";
             NapGroomer(_caHienTai, maGroomerCu);
@@ -557,7 +596,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         }
 
         GioXongDuKien = _tongPhut > 0
-            ? $"Dự kiến xong lúc {QuyTacPhieu.Gio(gioHen.Value.AddMinutes(_tongPhut))}"
+            ? $"Dự kiến xong lúc {QuyTacPhieu.Gio12(gioHen.Value.AddMinutes(_tongPhut))}"
             : string.Empty;
         CanhBaoQuaTai = string.Join(Environment.NewLine,
             QuyTacPhieu.CanhBaoQuaTai(_caHienTai.Ca, gioHen.Value, _tongPhut, GroomerChon?.Groomer));
@@ -580,6 +619,14 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         _cacCa = kqCa.DuLieu!;
         CacMocGio.Clear();
         foreach (var t in QuyTacPhieu.CacMocGio(_cacCa)) CacMocGio.Add(new MocGio(t));
+
+        var kqDv = await _dichVu.LayDanhSachAsync();
+        if (kqDv.ThanhCong)
+        {
+            _dsDichVu = kqDv.DuLieu!.Where(x => !x.NgungCungCap).Select(x => (x.MaDv, x.TenDv)).ToList();
+            NapDichVuChuaCoThuCung();
+        }
+        else HienThongBao(kqDv.ThongBao, LoaiThongBao.Loi);
 
         if (!await TaiKhachAsync()) return;
         ChonMocGioMacDinh();
@@ -717,8 +764,10 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         DangThemKhach = false;
         DangThemThuCung = false;
         TuKhoaKhach = string.Empty;
+        CacDichVu.Clear();
         KhachChon = null;
         KhachTrongDanhSach = null;
+        NapDichVuChuaCoThuCung();
         await TaiKhachAsync();
         ChonMocGioMacDinh();
         await TaiCaVaLongAsync();

@@ -1,4 +1,5 @@
 <UserControl x:Class="SpaThuCung.Views.LapPhieuView"
+             Language="vi-VN"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -133,15 +134,9 @@
         </Border>
 
         <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <Grid Margin="0,0,8,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="360" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="*" MinWidth="420" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Cột trái: khách hàng, thú cưng -->
-                <StackPanel Grid.Column="0">
+            <!-- Một danh sách dọc: khách hàng, thú cưng, dịch vụ, tiếp nhận -->
+            <StackPanel Margin="0,0,8,0">
+                <StackPanel>
 
                     <!-- 1. Khách hàng -->
                     <Border Style="{StaticResource The}">
@@ -150,9 +145,10 @@
                             <ui:TextBox PlaceholderText="Tìm theo tên hoặc SĐT"
                                         Icon="{ui:SymbolIcon Search24}"
                                         Text="{Binding TuKhoaKhach, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            <Border Margin="0,8,0,0" BorderBrush="{StaticResource MauVienBang}" BorderThickness="1"
+                            <TextBlock Text="{Binding TieuDeDanhSachKhach}" Style="{StaticResource NhanO}" />
+                            <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="1"
                                     CornerRadius="4">
-                                <ListBox Height="150" ItemsSource="{Binding KetQuaKhach}"
+                                <ListBox Height="260" ItemsSource="{Binding KetQuaKhach}"
                                          SelectedItem="{Binding KhachTrongDanhSach, Mode=TwoWay}"
                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                          AutomationProperties.Name="Kết quả tìm khách">
@@ -325,8 +321,7 @@
                     </Border>
                 </StackPanel>
 
-                <!-- Cột phải: dịch vụ, tiếp nhận -->
-                <StackPanel Grid.Column="2">
+                <StackPanel>
 
                     <!-- 3. Dịch vụ -->
                     <Border Style="{StaticResource The}">
@@ -343,7 +338,7 @@
                                                     <CheckBox DockPanel.Dock="Right" Content="Nhập tay" VerticalAlignment="Center"
                                                               IsChecked="{Binding NhapTay, Mode=TwoWay}"
                                                               IsEnabled="{Binding DuocBoNhapTay}"
-                                                              Visibility="{Binding Chon, Converter={StaticResource BoolToVis}}" />
+                                                              Visibility="{Binding HienNutNhapTay, Converter={StaticResource BoolToVis}}" />
                                                     <CheckBox VerticalAlignment="Center" IsChecked="{Binding Chon, Mode=TwoWay}">
                                                         <StackPanel>
                                                             <TextBlock Text="{Binding TenDv}" FontWeight="SemiBold"
@@ -386,6 +381,19 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <!-- Chọn dịch vụ là có tổng tiền ngay -->
+                            <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="0,1,0,0" Padding="0,10,0,0">
+                                <DockPanel>
+                                    <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" FontSize="18" FontWeight="SemiBold"
+                                               Foreground="{StaticResource MauNhan}"
+                                               Text="{Binding TongTienHienThi, StringFormat='{}{0} đ'}" />
+                                    <TextBlock VerticalAlignment="Center" Style="{StaticResource ChuPhu}">
+                                        <Run Text="Tổng tiền · " />
+                                        <Run Text="{Binding TongThoiLuongHienThi, Mode=OneWay}" />
+                                    </TextBlock>
+                                </DockPanel>
+                            </Border>
                         </StackPanel>
                     </Border>
 
@@ -407,31 +415,42 @@
                                              IsChecked="{Binding LaWalkIn, Mode=TwoWay}" />
                             </StackPanel>
 
-                            <WrapPanel Orientation="Horizontal">
-                                <!-- Đặt lịch: ngày và mốc giờ trong ca -->
-                                <StackPanel Margin="0,0,16,0" Visibility="{Binding LaDatLich, Converter={StaticResource BoolToVis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!-- Đặt lịch: ngày (tiếng Việt) và mốc giờ AM/PM trong ca -->
+                                <StackPanel Grid.Row="0" Grid.Column="0" Visibility="{Binding LaDatLich, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Ngày hẹn *" Style="{StaticResource NhanO}" />
-                                    <DatePicker Width="150" SelectedDate="{Binding NgayHen, Mode=TwoWay}"
+                                    <DatePicker Language="vi-VN" HorizontalAlignment="Stretch" FirstDayOfWeek="Monday"
+                                                SelectedDate="{Binding NgayHen, Mode=TwoWay}"
                                                 AutomationProperties.Name="Ngày hẹn" />
                                 </StackPanel>
-                                <StackPanel Margin="0,0,16,0" Visibility="{Binding LaDatLich, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Grid.Row="0" Grid.Column="2" Visibility="{Binding LaDatLich, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Giờ hẹn *" Style="{StaticResource NhanO}" />
-                                    <ComboBox Width="110" ItemsSource="{Binding CacMocGio}"
+                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding CacMocGio}"
                                               SelectedItem="{Binding GioHenChon, Mode=TwoWay}"
                                               DisplayMemberPath="HienThi"
                                               AutomationProperties.Name="Giờ hẹn" />
                                 </StackPanel>
 
                                 <!-- Walk-in: lồng Walk-in trống -->
-                                <StackPanel Margin="0,0,16,0" Visibility="{Binding LaWalkIn, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Visibility="{Binding LaWalkIn, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Lồng Walk-in *" Style="{StaticResource NhanO}" />
-                                    <ComboBox Width="130" ItemsSource="{Binding CacLongTrong}"
+                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding CacLongTrong}"
                                               SelectedItem="{Binding LongChon, Mode=TwoWay}"
                                               DisplayMemberPath="TenLong"
                                               AutomationProperties.Name="Lồng Walk-in" />
                                 </StackPanel>
 
-                                <StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3">
                                     <TextBlock>
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource NhanO}">
@@ -444,12 +463,12 @@
                                             </Style>
                                         </TextBlock.Style>
                                     </TextBlock>
-                                    <ComboBox Width="280" ItemsSource="{Binding CacGroomer}"
+                                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding CacGroomer}"
                                               SelectedItem="{Binding GroomerChon, Mode=TwoWay}"
                                               DisplayMemberPath="HienThi"
                                               AutomationProperties.Name="Groomer" />
                                 </StackPanel>
-                            </WrapPanel>
+                            </Grid>
 
                             <TextBlock Text="{Binding ThongTinCa}" Style="{StaticResource ChuPhu}" Margin="0,10,0,0" />
                             <TextBlock Text="{Binding ThongTinLong}" Style="{StaticResource ChuPhu}" Margin="0,2,0,0"
@@ -468,7 +487,7 @@
                         </StackPanel>
                     </Border>
                 </StackPanel>
-            </Grid>
+            </StackPanel>
         </ScrollViewer>
 
         <!-- Thanh tổng và lưu -->

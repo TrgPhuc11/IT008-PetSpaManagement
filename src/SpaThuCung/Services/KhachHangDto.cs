@@ -5,7 +5,8 @@ namespace SpaThuCung.Services;
 /// </summary>
 public sealed class KhachHangDto
 {
-    public KhachHangDto(int maKh, string hoTen, string sdt, string? ghiChu, int soThuCung, int soLanKhongDen, bool coCanhBao)
+    public KhachHangDto(int maKh, string hoTen, string sdt, string? ghiChu, int soThuCung, int soLanKhongDen, bool coCanhBao,
+        DateTime? ganNhat = null)
     {
         MaKh = maKh;
         HoTen = hoTen;
@@ -14,6 +15,7 @@ public sealed class KhachHangDto
         SoThuCung = soThuCung;
         SoLanKhongDen = soLanKhongDen;
         CoCanhBao = coCanhBao;
+        GanNhat = ganNhat;
     }
 
     public int MaKh { get; }
@@ -27,6 +29,9 @@ public sealed class KhachHangDto
 
     /// <summary>Số lần không đến ≥ ngưỡng cảnh báo trong Cấu hình (mặc định 3).</summary>
     public bool CoCanhBao { get; }
+
+    /// <summary>Lúc lập phiếu gần nhất của khách (null nếu chưa có phiếu); dùng xếp "Khách gần đây".</summary>
+    public DateTime? GanNhat { get; }
 
     /// <summary>Mã dạng KH001.</summary>
     public string MaHienThi => $"KH{MaKh:000}";

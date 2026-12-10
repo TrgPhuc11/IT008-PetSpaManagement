@@ -12,12 +12,20 @@ public partial class DichVuPhieuViewModel : ObservableObject
 {
     private readonly Action _khiDoi;
 
-    public DichVuPhieuViewModel(GiaTraCuu tra, Action khiDoi)
+    /// <summary>Chưa chọn thú cưng nên chưa tra được giá: vẫn cho bấm chọn dịch vụ trước.</summary>
+    private readonly bool _chuaTra;
+
+    public DichVuPhieuViewModel(GiaTraCuu tra, Action khiDoi, bool chuaTra = false)
     {
         _khiDoi = khiDoi;
+        _chuaTra = chuaTra;
         Tra = tra;
-        _nhapTay = !tra.CoGia;
+        _nhapTay = !tra.CoGia && !chuaTra;
     }
+
+    /// <summary>Dòng dịch vụ khi chưa chọn thú cưng (chưa có giá, chưa bắt nhập tay).</summary>
+    public static DichVuPhieuViewModel ChuaCoThuCung(int maDv, string tenDv, Action khiDoi)
+        => new(new GiaTraCuu(maDv, tenDv, null, null, null, null), khiDoi, chuaTra: true);
 
     public GiaTraCuu Tra { get; }
 
@@ -25,18 +33,24 @@ public partial class DichVuPhieuViewModel : ObservableObject
     public string TenDv => Tra.TenDv;
     public bool CoGia => Tra.CoGia;
 
-    /// <summary>Không có giá trong bảng giá: luôn phải nhập tay.</summary>
-    public bool BatBuocNhapTay => !Tra.CoGia;
+    /// <summary>Không có giá trong bảng giá: luôn phải nhập tay (trừ khi chưa chọn thú cưng).</summary>
+    public bool BatBuocNhapTay => !Tra.CoGia && !_chuaTra;
+
+    /// <summary>Hiện ô "Nhập tay" khi đã chọn dịch vụ và đã tra giá.</summary>
+    public bool HienNutNhapTay => Chon && !_chuaTra;
 
     public bool DuocBoNhapTay => Tra.CoGia;
 
     /// <summary>Ví dụ "5–10 kg · 150.000 đ · 60 phút" hoặc "Không có khoảng cân phù hợp".</summary>
-    public string MoTaGia => Tra.CoGia
+    public string MoTaGia => _chuaTra
+        ? "Chọn thú cưng để xem giá"
+        : Tra.CoGia
         ? $"{Tra.KhoangHienThi} · {QuyTacDichVu.TienHienThi(Tra.Gia!.Value)} đ · {Tra.ThoiLuong} phút"
         : "Không có khoảng cân phù hợp, cần nhập tay";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HienONhapTay))]
+    [NotifyPropertyChangedFor(nameof(HienNutNhapTay))]
     private bool _chon;
 
     [ObservableProperty]

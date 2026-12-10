@@ -87,6 +87,11 @@ public static class QuyTacPhieu
 
     public static string Gio(TimeSpan t) => t.ToString(@"hh\:mm", CultureInfo.InvariantCulture);
 
+    /// <summary>Giờ 12 tiếng kèm AM/PM, ví dụ "09:15 AM", "02:30 PM" (dùng cho ô Giờ hẹn).</summary>
+    public static string Gio12(DateTime t) => t.ToString("hh:mm tt", CultureInfo.InvariantCulture);
+
+    public static string Gio12(TimeSpan t) => Gio12(DateTime.Today + t);
+
     /// <summary>Ví dụ "09:15 12/11/2026".</summary>
     public static string NgayGio(DateTime t) => t.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture);
 }
