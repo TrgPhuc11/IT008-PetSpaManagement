@@ -10,16 +10,23 @@ namespace SpaThuCung.ViewModels;
 public sealed record LuaChonTrangThaiPhieu(string? TrangThai, string HienThi);
 
 /// <summary>
-/// Màn Theo dõi và Lịch hẹn (UC14, UC15, FR09): tab "Đang ở tiệm" (thú cưng đang ở tiệm kèm tình trạng lồng) và tab
-/// "Lịch hẹn" (phiếu theo ngày). Từ phiếu đang chọn: nhận thú cưng, bắt đầu chăm sóc, hoàn tất, đổi lồng.
+/// Màn Theo dõi và Lịch hẹn (UC11, UC14, UC15, FR09): tab "Thú cưng tại tiệm" (thú cưng đang ở tiệm kèm tình trạng lồng,
+/// bắt đầu hoặc hoàn tất chăm sóc, đổi lồng) và tab "Lịch hẹn" (lịch tuần như Google Calendar, tra cứu, bấm vào phiếu để
+/// nhận thú cưng, dời lịch, báo trễ, phân công Groomer).
 /// </summary>
 public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 {
     private readonly ITheoDoiService _service;
     private readonly IHopThoaiService _hopThoai;
 
-    // Tăng mỗi lần tải, để bỏ kết quả của lần tải cũ về muộn.
+    // Tăng mỗi lần tải hoặc tìm, để bỏ kết quả của lần cũ về muộn.
     private int _lanTaiLich;
+    private int _lanTimGoiY;
+
+    // Phiếu cần chọn sẵn sau khi tải tuần (nhảy tới phiếu gợi ý, hoặc giữ phiếu vừa dời).
+    private int? _maCanChon;
+
+    private PhieuTheoDoiDto? _phieuGoiY;
 
     public TheoDoiViewModel(ITheoDoiService service, IHopThoaiService hopThoai)
     {
@@ -30,14 +37,18 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
             .Concat(TrangThaiPhieu.TatCa.Select(t => new LuaChonTrangThaiPhieu(t, t)))
             .ToList();
         _trangThaiLoc = CacTrangThai[0];
-        _ngayLich = DateTime.Today;
+        _ngayTrongTuan = DateTime.Today;
     }
 
     public IReadOnlyList<LuaChonTrangThaiPhieu> CacTrangThai { get; }
 
     public ObservableCollection<PhieuTheoDoiDto> DangOTiem { get; } = new();
 
-    public ObservableCollection<PhieuTheoDoiDto> LichHen { get; } = new();
+    /// <summary>7 cột ngày (thứ Hai đến Chủ nhật) của tuần đang xem.</summary>
+    public ObservableCollection<CotNgayLich> CotNgay { get; } = new();
+
+    /// <summary>Nhãn giờ bên trái lịch, mỗi giờ một dòng.</summary>
+    public ObservableCollection<string> NhanGio { get; } = new();
 
     public ObservableCollection<LongTinhTrangDto> LongDatLich { get; } = new();
 
@@ -68,29 +79,73 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [ObservableProperty]
     private string _tomTatLongWalkIn = string.Empty;
 
+    // ---------- Chọn tuần, lọc, tra cứu ----------
+
+    /// <summary>Một ngày bất kỳ trong tuần đang xem.</summary>
     [ObservableProperty]
-    private string _tieuDeLich = string.Empty;
+    private DateTime _ngayTrongTuan;
 
-    // ---------- Chọn ngày, lọc ----------
+    partial void OnNgayTrongTuanChanged(DateTime value) => _ = TaiLichAsync();
 
     [ObservableProperty]
-    private DateTime _ngayLich;
+    private string _tieuDeTuan = string.Empty;
 
-    partial void OnNgayLichChanged(DateTime value) => _ = TaiLichAsync();
+    /// <summary>Số giờ của khung lịch (từ giờ mở cửa đến giờ đóng cửa cộng mức lố), để vẽ chiều cao.</summary>
+    [ObservableProperty]
+    private int _soGio = 10;
+
+    [ObservableProperty]
+    private string _tomTatTuan = string.Empty;
 
     [ObservableProperty]
     private LuaChonTrangThaiPhieu _trangThaiLoc;
 
     partial void OnTrangThaiLocChanged(LuaChonTrangThaiPhieu value) => _ = TaiLichAsync();
 
-    [RelayCommand]
-    private void NgayTruoc() => NgayLich = NgayLich.AddDays(-1);
+    /// <summary>Từ khoá tra cứu: tên khách, SĐT hoặc tên thú cưng. Khối khớp nổi bật, khối khác mờ đi.</summary>
+    [ObservableProperty]
+    private string _tuKhoa = string.Empty;
+
+    partial void OnTuKhoaChanged(string value) => CapNhatKhop();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoGoiY))]
+    private string _goiY = string.Empty;
+
+    public bool CoGoiY => !string.IsNullOrEmpty(GoiY);
 
     [RelayCommand]
-    private void NgaySau() => NgayLich = NgayLich.AddDays(1);
+    private void TuanTruoc() => NgayTrongTuan = NgayTrongTuan.AddDays(-7);
 
     [RelayCommand]
-    private void HomNay() => NgayLich = DateTime.Today;
+    private void TuanSau() => NgayTrongTuan = NgayTrongTuan.AddDays(7);
+
+    [RelayCommand]
+    private void TuanNay() => NgayTrongTuan = DateTime.Today;
+
+    /// <summary>Nhảy tới tuần có phiếu khớp gần nhất và chọn phiếu đó.</summary>
+    [RelayCommand]
+    private void NhayDenGoiY()
+    {
+        var phieu = _phieuGoiY;
+        if (phieu is null) return;
+        _maCanChon = phieu.MaPhieu;
+        NgayTrongTuan = phieu.NgayGioHen;
+    }
+
+    [RelayCommand]
+    private void ChonKhoi(KhoiLich? khoi)
+    {
+        if (khoi is not null) PhieuChon = khoi.Phieu;
+    }
+
+    // ---------- Tab ----------
+
+    /// <summary>Tab đang mở: 0 = Thú cưng tại tiệm, 1 = Lịch hẹn. Đổi tab thì bỏ chọn phiếu.</summary>
+    [ObservableProperty]
+    private int _tabChon;
+
+    partial void OnTabChonChanged(int value) => PhieuChon = null;
 
     // ---------- Phiếu đang chọn ----------
 
@@ -101,9 +156,31 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyCanExecuteChangedFor(nameof(HoanTatCommand))]
     [NotifyCanExecuteChangedFor(nameof(DoiLongCommand))]
     [NotifyCanExecuteChangedFor(nameof(PhanCongGroomerCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DoiLichCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BaoTreCommand))]
+    [NotifyPropertyChangedFor(nameof(GhiChuThaoTac))]
     private PhieuTheoDoiDto? _phieuChon;
 
+    partial void OnPhieuChonChanged(PhieuTheoDoiDto? value)
+    {
+        foreach (var cot in CotNgay)
+            foreach (var k in cot.Khoi)
+                k.DangChon = value is not null && k.Phieu.MaPhieu == value.MaPhieu;
+    }
+
     public bool CoPhieuChon => PhieuChon is not null;
+
+    /// <summary>Lời nhắc dưới các nút của bảng chi tiết, nói rõ vì sao nút nào đó khoá.</summary>
+    public string GhiChuThaoTac => PhieuChon switch
+    {
+        null => string.Empty,
+        { TrangThai: TrangThaiPhieu.DaDatLich } p when p.NgayGioHen.Date == DateTime.Today =>
+            "Khách đến thì bấm Nhận thú cưng, giờ bắt đầu tính từ lúc nhận.",
+        { TrangThai: TrangThaiPhieu.DaDatLich } => "Chỉ nhận thú cưng đúng ngày hẹn.",
+        { TrangThai: TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien } =>
+            "Phiếu đã nhận thú cưng nên không dời lịch hay báo trễ được.",
+        _ => "Phiếu này đã đóng nên không còn thao tác dời lịch.",
+    };
 
     // ---------- Tải dữ liệu ----------
 
@@ -150,7 +227,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     private async Task TaiLichAsync()
     {
         var lan = ++_lanTaiLich;
-        var kq = await _service.LayLichHenAsync(NgayLich, TrangThaiLoc.TrangThai);
+        var kq = await _service.LayLichTuanAsync(NgayTrongTuan, TrangThaiLoc.TrangThai);
         if (lan != _lanTaiLich) return;
 
         if (!kq.ThanhCong)
@@ -159,10 +236,131 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
             return;
         }
 
-        LichHen.Clear();
-        foreach (var p in kq.DuLieu!) LichHen.Add(p);
-        TieuDeLich = $"Ngày {NgayLich:dd/MM/yyyy}: {LichHen.Count} phiếu";
+        DungLich(kq.DuLieu!);
     }
+
+    /// <summary>Dựng 7 cột ngày và các khối phiếu: vị trí theo giờ hẹn, phiếu trùng giờ xếp cạnh nhau (mỗi phiếu một làn).</summary>
+    private void DungLich(LichTuanDto tuan)
+    {
+        var soGio = Math.Max(1, (int)(tuan.GioDong - tuan.GioMo).TotalHours);
+        SoGio = soGio;
+        NhanGio.Clear();
+        for (var i = 0; i < soGio; i++) NhanGio.Add(QuyTacPhieu.Gio(tuan.GioMo + TimeSpan.FromHours(i)));
+
+        CotNgay.Clear();
+        var bayGio = DateTime.Now;
+        for (var d = 0; d < 7; d++)
+        {
+            var ngay = tuan.ThuHai.AddDays(d);
+            var phutBayGio = ngay.Date == bayGio.Date ? (bayGio.TimeOfDay - tuan.GioMo).TotalMinutes : -1;
+            if (phutBayGio < 0 || phutBayGio > soGio * 60) phutBayGio = -1;
+
+            var cot = new CotNgayLich(ngay, phutBayGio);
+            var khoi = tuan.Phieu.Where(p => p.NgayGioHen.Date == ngay.Date)
+                .Select(p => new KhoiLich(p,
+                    Math.Max(0, (int)(p.NgayGioHen.TimeOfDay - tuan.GioMo).TotalMinutes),
+                    Math.Max(30, p.TongThoiGian)))
+                .OrderBy(k => k.TopPhut).ThenBy(k => k.DoDaiPhut)
+                .ToList();
+            XepLan(khoi);
+            foreach (var k in khoi) cot.Khoi.Add(k);
+            CotNgay.Add(cot);
+        }
+
+        var a = tuan.ThuHai;
+        var b = tuan.ThuHai.AddDays(6);
+        TieuDeTuan = $"{a:d/M} – {b:d/M/yyyy}";
+
+        if (_maCanChon is int ma)
+        {
+            _maCanChon = null;
+            PhieuChon = tuan.Phieu.FirstOrDefault(p => p.MaPhieu == ma);
+        }
+        else if (PhieuChon is not null)
+        {
+            // Giữ phiếu đang chọn nếu vẫn còn trong tuần (đối tượng mới sau khi tải lại).
+            PhieuChon = tuan.Phieu.FirstOrDefault(p => p.MaPhieu == PhieuChon.MaPhieu);
+        }
+        OnPhieuChonChanged(PhieuChon);
+        CapNhatKhop();
+    }
+
+    /// <summary>
+    /// Xếp làn cho các khối cùng ngày (đã sắp theo giờ): các khối nối tiếp nhau thành một cụm, trong cụm mỗi khối vào làn
+    /// đầu tiên còn trống, số làn của cụm là chiều rộng chia đều.
+    /// </summary>
+    private static void XepLan(List<KhoiLich> khoi)
+    {
+        var cum = new List<KhoiLich>();
+        var lan = new List<int>(); // phút kết thúc của khối cuối mỗi làn
+        var cumHetLuc = -1;
+
+        void ChotCum()
+        {
+            foreach (var k in cum) k.SoLan = lan.Count;
+            cum.Clear();
+            lan.Clear();
+        }
+
+        foreach (var k in khoi)
+        {
+            if (cum.Count > 0 && k.TopPhut >= cumHetLuc) ChotCum();
+
+            var i = lan.FindIndex(hetLuc => hetLuc <= k.TopPhut);
+            if (i < 0)
+            {
+                i = lan.Count;
+                lan.Add(0);
+            }
+            lan[i] = k.TopPhut + k.DoDaiPhut;
+            k.Lan = i;
+            cumHetLuc = cum.Count == 0 ? lan[i] : Math.Max(cumHetLuc, lan[i]);
+            cum.Add(k);
+        }
+        ChotCum();
+    }
+
+    /// <summary>Đánh dấu khối khớp từ khoá tra cứu; không có khối nào khớp thì tìm phiếu khớp ở tuần khác để gợi ý.</summary>
+    private void CapNhatKhop()
+    {
+        var tuKhoa = TimKiemChu.BoDau(TuKhoa.Trim());
+        var tong = 0;
+        var khop = 0;
+        foreach (var k in CotNgay.SelectMany(c => c.Khoi))
+        {
+            tong++;
+            var ok = TimKiemChu.Khop(tuKhoa, k.Phieu.TenThuCung, k.Phieu.TenKhach, k.Phieu.Sdt);
+            k.Khop = ok;
+            k.NoiBat = tuKhoa.Length > 0 && ok;
+            if (ok) khop++;
+        }
+
+        TomTatTuan = tuKhoa.Length == 0 ? $"{tong} phiếu trong tuần" : $"{khop} phiếu khớp trong tuần";
+
+        var lan = ++_lanTimGoiY;
+        GoiY = string.Empty;
+        _phieuGoiY = null;
+        if (tuKhoa.Length > 0 && khop == 0) _ = TimGoiYAsync(lan);
+    }
+
+    private async Task TimGoiYAsync(int lan)
+    {
+        await Task.Delay(300); // chờ người dùng gõ xong
+        if (lan != _lanTimGoiY) return;
+
+        var kq = await _service.TimPhieuGanNhatAsync(TuKhoa, QuyTacPhieu.DauTuan(NgayTrongTuan));
+        if (lan != _lanTimGoiY || !kq.ThanhCong) return;
+
+        _phieuGoiY = kq.DuLieu;
+        GoiY = kq.DuLieu is null
+            ? "Không có phiếu nào khớp từ khoá."
+            : $"Không có phiếu khớp trong tuần này. Gần nhất: {kq.DuLieu.TenThuCung} ({kq.DuLieu.TenKhach}), "
+              + $"{kq.DuLieu.NgayGioHen:dd/MM/yyyy} lúc {QuyTacPhieu.Gio(kq.DuLieu.NgayGioHen)}.";
+        OnPropertyChanged(nameof(CoNutNhay));
+    }
+
+    /// <summary>Có phiếu gợi ý để nhảy tới.</summary>
+    public bool CoNutNhay => _phieuGoiY is not null;
 
     // ---------- Thao tác trên phiếu ----------
 
@@ -261,6 +459,41 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
             HienThongBao(vm.KetQuaThongBao, LoaiThongBao.ThanhCong);
             await TaiLaiAsync();
         }
+    }
+
+    private bool CoTheDoiLich() => PhieuChon?.CoTheDoiLich == true;
+
+    private bool CoTheBaoTre() => PhieuChon?.CoTheBaoTre == true;
+
+    [RelayCommand(CanExecute = nameof(CoTheDoiLich))]
+    private Task DoiLichAsync() => MoDoiGioAsync(CheDoGioHen.DoiLich);
+
+    [RelayCommand(CanExecute = nameof(CoTheBaoTre))]
+    private Task BaoTreAsync() => MoDoiGioAsync(CheDoGioHen.BaoTre);
+
+    private async Task MoDoiGioAsync(CheDoGioHen cheDo)
+    {
+        var phieu = PhieuChon;
+        if (phieu is null) return;
+
+        var tt = await _service.LayThongTinDoiGioAsync(phieu.MaPhieu);
+        if (!tt.ThanhCong)
+        {
+            HienThongBao(tt.ThongBao, LoaiThongBao.Loi);
+            return;
+        }
+
+        var vm = new DoiGioHenViewModel(_service, tt.DuLieu!, cheDo);
+        if (_hopThoai.MoHopThoai(vm) != true) return;
+
+        var canhBao = vm.KetQuaThongBao.Contains("Lưu ý:") || vm.KetQuaThongBao.Contains("chuyển về Chưa phân công");
+        HienThongBao(vm.KetQuaThongBao, canhBao ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
+
+        // Nhảy tới tuần có phiếu vừa đổi giờ và chọn lại phiếu đó.
+        _maCanChon = phieu.MaPhieu;
+        var moi = vm.GioHenMoiSauKhiLuu ?? phieu.NgayGioHen;
+        if (QuyTacPhieu.DauTuan(moi) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = moi;
+        else await TaiLichAsync();
     }
 
     private async Task ChayAsync(Task<KetQua> viec)

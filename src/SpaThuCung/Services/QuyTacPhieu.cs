@@ -12,6 +12,9 @@ public static class QuyTacPhieu
     /// <summary>Đặt lịch được trước tối đa bấy nhiêu ngày.</summary>
     public const int SoNgayDatTruocToiDa = 60;
 
+    /// <summary>Khách báo trễ tối đa bấy nhiêu phút (trễ hơn thì dời sang giờ khác).</summary>
+    public const int PhutBaoTreToiDa = 60;
+
     public static string MaHienThi(int maPhieu) => $"PDV{maPhieu:0000}";
 
     /// <summary>
@@ -69,6 +72,32 @@ public static class QuyTacPhieu
                    + $"(hết {ca.TenCa} {Gio(gioHen.Date + ca.GioKetThuc)}, được lố {ca.PhutVuotChoPhep} phút).");
 
         return ds;
+    }
+
+    /// <summary>Ngày thứ Hai của tuần chứa ngày đã cho (tuần Việt Nam bắt đầu từ thứ Hai).</summary>
+    public static DateTime DauTuan(DateTime ngay)
+    {
+        var d = ngay.Date;
+        return d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
+    }
+
+    /// <summary>
+    /// Giờ xong dự kiến muộn nhất cho phép trong ngày: giờ đóng cửa cộng mức lố của ca muộn nhất. Null nếu chưa có ca đang sử dụng.
+    /// </summary>
+    public static TimeSpan? GioXongToiDa(IEnumerable<CaLamViecDto> cacCa) =>
+        cacCa.Where(c => c.DangSuDung).Select(c => (TimeSpan?)c.GioLoToiDa).Max();
+
+    /// <summary>
+    /// Khung giờ vẽ lịch tuần: từ giờ tròn trước giờ mở cửa đến giờ tròn sau giờ xong muộn nhất; chưa có ca thì 08:00–18:00.
+    /// </summary>
+    public static (TimeSpan GioMo, TimeSpan GioDong) KhungGioLich(IEnumerable<CaLamViecDto> cacCa)
+    {
+        var ds = cacCa.Where(c => c.DangSuDung).ToList();
+        if (ds.Count == 0) return (TimeSpan.FromHours(8), TimeSpan.FromHours(18));
+
+        var mo = TimeSpan.FromHours(Math.Floor(ds.Min(c => c.GioBatDau).TotalHours));
+        var dong = TimeSpan.FromHours(Math.Min(24, Math.Ceiling(ds.Max(c => c.GioLoToiDa).TotalHours)));
+        return (mo, dong > mo ? dong : mo + TimeSpan.FromHours(1));
     }
 
     /// <summary>Các mốc giờ hẹn chọn được trong ngày: trong các ca đang sử dụng, cách nhau 15 phút.</summary>
