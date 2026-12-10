@@ -591,8 +591,9 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
             ThongTinCa = $"{ca.TenCa} {QuyTacPhieu.Gio12(ca.GioBatDau)}–{QuyTacPhieu.Gio12(ca.GioKetThuc)} · "
                          + $"{_caHienTai.Groomer.Count} Groomer có lịch"
                          + (LaWalkIn ? $" · giờ tiếp nhận {QuyTacPhieu.Gio12(gioHen.Value)}" : string.Empty);
+            // Ca chưa có Groomer trong lịch vẫn lập phiếu được (Groomer phân công sau), chỉ nhắc ở dòng thông tin.
             if (_caHienTai.Groomer.Count == 0)
-                LoiCa = $"{ca.TenCa} ngày {gioHen.Value:dd/MM/yyyy} chưa có Groomer trong lịch làm việc nên chưa nhận phiếu được (BR10).";
+                ThongTinCa += " (chưa có Groomer trong lịch, phân công sau)";
             NapGroomer(_caHienTai, maGroomerCu);
         }
 

@@ -121,8 +121,6 @@ public class PhieuService : IPhieuService
             // BR09, BR10: giờ hẹn thuộc một ca, ca có Groomer, Groomer được chọn có lịch đúng ngày, đúng ca.
             var (caGroomer, loiCa) = await DocCaVaGroomerAsync(db, gioHen);
             if (caGroomer is null) return KetQua<KetQuaLapPhieu>.Loi(loiCa!);
-            if (caGroomer.Groomer.Count == 0)
-                return KetQua<KetQuaLapPhieu>.Loi(LoiCaKhongCoGroomer(caGroomer));
 
             GroomerCaDto? groomer = null;
             if (phieu.MaGroomer is int maGroomer)
@@ -255,10 +253,6 @@ public class PhieuService : IPhieuService
         HanhDong = hanhDong,
         NoiDung = noiDung.Length > 500 ? noiDung[..500] : noiDung,
     };
-
-    private static string LoiCaKhongCoGroomer(CaCuaGioHenDto x) =>
-        $"{x.Ca.TenCa} ngày {x.GioHen:dd/MM/yyyy} chưa có Groomer trong lịch làm việc, chưa nhận phiếu được. "
-        + "Quản lý cần xếp lịch làm việc trước.";
 
     /// <summary>Ca chứa giờ hẹn và Groomer của ca; trả (null, lỗi) nếu giờ hẹn ngoài mọi ca đang sử dụng.</summary>
     internal static async Task<(CaCuaGioHenDto? KetQua, string? Loi)> DocCaVaGroomerAsync(SpaDbContext db, DateTime gioHen)
