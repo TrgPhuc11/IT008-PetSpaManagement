@@ -5,7 +5,6 @@ namespace SpaThuCung.ViewModels;
 public enum LoaiMuc
 {
     TrangChu,
-    LapPhieu,
     TheoDoi,
     KhachHang,
     ThuCung,
