@@ -166,6 +166,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyCanExecuteChangedFor(nameof(DoiLichCommand))]
     [NotifyCanExecuteChangedFor(nameof(BaoTreCommand))]
     [NotifyCanExecuteChangedFor(nameof(XoaPhieuCommand))]
+    [NotifyCanExecuteChangedFor(nameof(HuyPhieuCommand))]
     [NotifyPropertyChangedFor(nameof(GhiChuThaoTac))]
     private PhieuTheoDoiDto? _phieuChon;
 
@@ -186,7 +187,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
             "Khách đến thì bấm Nhận thú cưng, giờ bắt đầu tính từ lúc nhận.",
         { TrangThai: TrangThaiPhieu.DaDatLich } => "Chỉ nhận thú cưng đúng ngày hẹn.",
         { TrangThai: TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien } =>
-            "Phiếu đã nhận thú cưng nên không dời lịch hay báo trễ được.",
+            "Phiếu đã nhận thú cưng nên không dời lịch hay báo trễ được. Chưa thanh toán thì vẫn huỷ được.",
         _ => "Phiếu này đã đóng nên không còn thao tác dời lịch.",
     };
 
@@ -529,6 +530,25 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         await TaiDangOTiemAsync();
         if (QuyTacPhieu.DauTuan(kq.NgayGioHen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = kq.NgayGioHen;
         else await TaiLichAsync();
+    }
+
+    // ---------- Huỷ phiếu ----------
+
+    private bool CoTheHuy() => PhieuChon?.CoTheHuy == true;
+
+    /// <summary>Huỷ phiếu (khách không dời, đổi ý, thú không làm được): hỏi lý do, giữ phiếu ở trạng thái Đã huỷ và trả lồng.</summary>
+    [RelayCommand(CanExecute = nameof(CoTheHuy))]
+    private async Task HuyPhieuAsync()
+    {
+        var phieu = PhieuChon;
+        if (phieu is null) return;
+
+        var vm = new HuyPhieuViewModel(_service, phieu);
+        if (_hopThoai.MoHopThoai(vm) != true) return;
+
+        HienThongBao(vm.KetQuaThongBao, LoaiThongBao.ThanhCong);
+        _maCanChon = phieu.MaPhieu;
+        await TaiDuLieuAsync();
     }
 
     // ---------- Xoá phiếu ----------

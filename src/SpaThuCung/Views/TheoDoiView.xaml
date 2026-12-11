@@ -557,10 +557,14 @@
                                                    Margin="0,0,0,8" Command="{Binding BaoTreCommand}" />
                                         <ui:Button Content="Phân công Groomer" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
                                                    Margin="0,0,0,8" Command="{Binding PhanCongGroomerCommand}" />
+                                        <ui:Button Content="Huỷ phiếu" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,0,8" Foreground="{StaticResource MauLoiChu}"
+                                                   ToolTip="Khách không đến được hoặc đổi ý: phiếu thành Đã huỷ, trả lồng, không phạt, cần nhập lý do."
+                                                   Command="{Binding HuyPhieuCommand}" />
                                         <ui:Button Content="Xoá phiếu" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
                                                    Margin="0,0,0,8" Foreground="{StaticResource MauLoiChu}"
                                                    Icon="{ui:SymbolIcon Delete24}"
-                                                   ToolTip="Chỉ xoá phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán."
+                                                   ToolTip="Chỉ để dọn dữ liệu thử: xoá hẳn phiếu chưa nhận thú cưng và chưa thanh toán. Phiếu thật của khách thì dùng Huỷ phiếu."
                                                    Command="{Binding XoaPhieuCommand}" />
                                         <TextBlock Text="{Binding GhiChuThaoTac}" Style="{StaticResource ChuPhu}" FontSize="12" />
                                     </StackPanel>

@@ -73,6 +73,9 @@ public sealed record PhieuTheoDoiDto(
     /// <summary>Xoá phiếu: chỉ phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán.</summary>
     public bool CoTheXoa => QuyTacPhieu.CoTheXoa(TrangThai, TtThanhToan);
 
+    /// <summary>Huỷ phiếu: Đã đặt lịch, hoặc Đã nhận thú cưng chưa thanh toán.</summary>
+    public bool CoTheHuy => QuyTacPhieu.CoTheHuy(TrangThai, TtThanhToan);
+
     public bool CoTheDoiLong =>
         TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien || ChoKhachDon;
 }
