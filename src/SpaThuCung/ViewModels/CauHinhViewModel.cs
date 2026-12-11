@@ -25,6 +25,7 @@ public partial class CauHinhViewModel : ObservableObject, ICoTaiDuLieu
     {
         await TaiCaAsync();
         await TaiThongSoAsync();
+        await TaiSoLongAsync();
     }
 
     // ---------- Hộp thông báo ----------
@@ -45,6 +46,7 @@ public partial class CauHinhViewModel : ObservableObject, ICoTaiDuLieu
     }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LuuSoLongCommand))]
     [NotifyCanExecuteChangedFor(nameof(ThemCaCommand))]
     [NotifyCanExecuteChangedFor(nameof(SuaCaCommand))]
     [NotifyCanExecuteChangedFor(nameof(DoiTrangThaiCaCommand))]
@@ -317,6 +319,74 @@ public partial class CauHinhViewModel : ObservableObject, ICoTaiDuLieu
         int.TryParse((s ?? string.Empty).Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v);
 
     private static KetQua ToKetQua(KetQua<int> kq) => kq.ThanhCong ? KetQua.Ok(kq.ThongBao) : KetQua.Loi(kq.ThongBao);
+
+    // =====================================================================
+    // Thẻ Lồng
+    // =====================================================================
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LoiSoLongDatLich))]
+    [NotifyPropertyChangedFor(nameof(CoLoiSoLong))]
+    [NotifyCanExecuteChangedFor(nameof(LuuSoLongCommand))]
+    private string _soLongDatLich = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(LoiSoLongWalkIn))]
+    [NotifyPropertyChangedFor(nameof(CoLoiSoLong))]
+    [NotifyCanExecuteChangedFor(nameof(LuuSoLongCommand))]
+    private string _soLongWalkIn = string.Empty;
+
+    [ObservableProperty]
+    private string _ghiChuSoLong = string.Empty;
+
+    public string? LoiSoLongDatLich => QuyTacCauHinh.KiemTraSoLong("Đặt lịch", SoLongDatLich, out _);
+
+    public string? LoiSoLongWalkIn => QuyTacCauHinh.KiemTraSoLong("Walk-in", SoLongWalkIn, out _);
+
+    public bool CoLoiSoLong => LoiSoLongDatLich is not null || LoiSoLongWalkIn is not null;
+
+    private async Task TaiSoLongAsync()
+    {
+        var kq = await _cauHinh.LayCauHinhLongAsync();
+        if (!kq.ThanhCong)
+        {
+            HienThongBao(kq.ThongBao, LoaiThongBao.Loi);
+            return;
+        }
+        var d = kq.DuLieu!;
+        SoLongDatLich = d.SoDatLich.ToString();
+        SoLongWalkIn = d.SoWalkIn.ToString();
+        GhiChuSoLong = $"Đang giữ thú cưng: {d.DangGiuDatLich} lồng Đặt lịch, {d.DangGiuWalkIn} lồng Walk-in "
+                       + "(không giảm số lồng xuống dưới số này được).";
+    }
+
+    private bool CoTheLuuSoLong() => !CoLoiSoLong && !DangLuu;
+
+    [RelayCommand(CanExecute = nameof(CoTheLuuSoLong))]
+    private async Task LuuSoLong()
+    {
+        QuyTacCauHinh.KiemTraSoLong("Đặt lịch", SoLongDatLich, out var datLich);
+        QuyTacCauHinh.KiemTraSoLong("Walk-in", SoLongWalkIn, out var walkIn);
+
+        DangLuu = true;
+        try
+        {
+            var kq = await _cauHinh.CapNhatSoLongAsync(datLich, walkIn);
+            HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
+            await TaiSoLongAsync();
+        }
+        finally
+        {
+            DangLuu = false;
+        }
+    }
+
+    [RelayCommand]
+    private async Task HoanTacSoLong()
+    {
+        ThongBao = string.Empty;
+        await TaiSoLongAsync();
+    }
 
     // =====================================================================
     // Thẻ Thông số

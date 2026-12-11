@@ -28,6 +28,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     private const string TieuDeHoi = "Lập phiếu";
 
     private readonly IKhachHangService _khachHang;
+    private readonly IAnhService _anh;
     private readonly IDichVuService _dichVu;
     private readonly IPhieuService _phieu;
     private readonly ICauHinhService _cauHinh;
@@ -43,8 +44,9 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     private int _lanKiemTraThuCung;
 
     public LapPhieuViewModel(IKhachHangService khachHang, IDichVuService dichVu, IPhieuService phieu,
-        ICauHinhService cauHinh, IHopThoaiService hopThoai)
+        ICauHinhService cauHinh, IHopThoaiService hopThoai, IAnhService anh)
     {
+        _anh = anh;
         _khachHang = khachHang;
         _dichVu = dichVu;
         _phieu = phieu;
@@ -281,7 +283,17 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CoThuCung))]
+    [NotifyCanExecuteChangedFor(nameof(DoiAnhDaiDienCommand))]
     private ThuCungDto? _thuCungChon;
+
+    /// <summary>Đặt hoặc đổi ảnh đại diện của thú cưng đang chọn (giúp nhận ra thú cưng khi tìm, FR15).</summary>
+    [RelayCommand(CanExecute = nameof(CoThuCung))]
+    private async Task DoiAnhDaiDienAsync()
+    {
+        if (ThuCungChon is not { } tc) return;
+        var kq = await AnhDaiDienThuCung.DoiAsync(_anh, _hopThoai, tc);
+        if (kq is not null) HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
+    }
 
     public bool CoThuCung => ThuCungChon is not null;
 

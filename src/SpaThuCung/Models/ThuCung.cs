@@ -14,5 +14,8 @@ public class ThuCung
 
     public string? GhiChu { get; set; }
 
+    /// <summary>Ảnh đại diện (tuỳ chọn), đường dẫn tương đối trong thư mục ảnh, ví dụ ThuCung\12_20261211093000.jpg.</summary>
+    public string? AnhDaiDien { get; set; }
+
     public KhachHang? KhachHang { get; set; }
 }

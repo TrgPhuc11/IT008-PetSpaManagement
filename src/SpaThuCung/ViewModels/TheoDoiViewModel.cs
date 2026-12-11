@@ -6,18 +6,22 @@ using SpaThuCung.Services;
 
 namespace SpaThuCung.ViewModels;
 
-/// <summary>Một lựa chọn trong ComboBox lọc trạng thái; TrangThai = null nghĩa là tất cả.</summary>
-public sealed record LuaChonTrangThaiPhieu(string? TrangThai, string HienThi);
+/// <summary>
+/// Một lựa chọn trong ComboBox lọc trạng thái; TrangThai = null nghĩa là tất cả. ChiDangOTiem = true là lọc thú cưng đang ở tiệm
+/// (đã nhận, đang chăm sóc, hoàn tất chờ khách đón).
+/// </summary>
+public sealed record LuaChonTrangThaiPhieu(string? TrangThai, string HienThi, bool ChiDangOTiem = false);
 
 /// <summary>
-/// Màn Theo dõi và Lịch hẹn (UC11, UC14, UC15, FR09): tab "Thú cưng tại tiệm" (thú cưng đang ở tiệm kèm tình trạng lồng,
-/// bắt đầu hoặc hoàn tất chăm sóc, đổi lồng) và tab "Lịch hẹn" (lịch tuần như Google Calendar, tra cứu, bấm vào phiếu để
-/// nhận thú cưng, dời lịch, báo trễ, phân công Groomer).
+/// Màn Lịch hẹn (UC11, UC14, UC15, UC16, FR09): lịch tuần như Google Calendar, tra cứu, tình trạng lồng. Bấm vào một phiếu
+/// để làm mọi thao tác của vòng đời phiếu: nhận thú cưng, phân công Groomer, bắt đầu / hoàn tất chăm sóc, đổi lồng, thanh toán,
+/// trả thú cưng, dời lịch, báo trễ, huỷ, xoá.
 /// </summary>
 public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 {
     private readonly ITheoDoiService _service;
     private readonly IHopThoaiService _hopThoai;
+    private readonly IAnhService _anh;
 
     // Tăng mỗi lần tải hoặc tìm, để bỏ kết quả của lần cũ về muộn.
     private int _lanTaiLich;
@@ -28,28 +32,33 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 
     private PhieuTheoDoiDto? _phieuGoiY;
 
-    public TheoDoiViewModel(ITheoDoiService service, IHopThoaiService hopThoai)
+    public TheoDoiViewModel(ITheoDoiService service, IHopThoaiService hopThoai, IAnhService anh)
     {
         _service = service;
         _hopThoai = hopThoai;
+        _anh = anh;
 
-        CacTrangThai = new List<LuaChonTrangThaiPhieu> { new(null, "Tất cả trạng thái") }
+        CacTrangThai = new List<LuaChonTrangThaiPhieu>
+            {
+                new(null, "Tất cả trạng thái"),
+                new(null, "Đang ở tiệm", true),
+            }
             .Concat(TrangThaiPhieu.TatCa.Select(t => new LuaChonTrangThaiPhieu(t, t)))
             .ToList();
         _trangThaiLoc = CacTrangThai[0];
         _ngayTrongTuan = DateTime.Today;
-        _tabChon = TabLichHen; // vào màn này thì hiện lịch hẹn trước
     }
-
-    public const int TabTaiTiem = 0;
-    public const int TabLichHen = 1;
 
     // Giờ mở cửa của khung lịch đang vẽ, để đổi vị trí bấm trên lịch ra giờ.
     private TimeSpan _gioMo = TimeSpan.FromHours(8);
 
     public IReadOnlyList<LuaChonTrangThaiPhieu> CacTrangThai { get; }
 
+    /// <summary>Phiếu có thú cưng đang ở tiệm (mọi ngày), để đếm và nhắc thú cưng của ngày trước chưa trả.</summary>
     public ObservableCollection<PhieuTheoDoiDto> DangOTiem { get; } = new();
+
+    [ObservableProperty]
+    private string _tomTatDangOTiem = string.Empty;
 
     /// <summary>7 cột ngày (thứ Hai đến Chủ nhật) của tuần đang xem.</summary>
     public ObservableCollection<CotNgayLich> CotNgay { get; } = new();
@@ -146,13 +155,16 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         if (khoi is not null) PhieuChon = khoi.Phieu;
     }
 
-    // ---------- Tab ----------
-
-    /// <summary>Tab đang mở: 0 = Thú cưng tại tiệm, 1 = Lịch hẹn (mặc định). Đổi tab thì bỏ chọn phiếu.</summary>
-    [ObservableProperty]
-    private int _tabChon;
-
-    partial void OnTabChonChanged(int value) => PhieuChon = null;
+    /// <summary>Bấm vào lồng đang dùng: nhảy tới tuần của phiếu đang giữ lồng và chọn phiếu đó.</summary>
+    [RelayCommand]
+    private async Task ChonLongAsync(LongTinhTrangDto? l)
+    {
+        if (l?.MaPhieu is not int ma || l.NgayGioHen is not DateTime hen) return;
+        _maCanChon = ma;
+        if (TrangThaiLoc.TrangThai is not null) TrangThaiLoc = CacTrangThai[0]; // bỏ lọc để chắc thấy phiếu
+        if (QuyTacPhieu.DauTuan(hen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = hen;
+        else await TaiLichAsync();
+    }
 
     // ---------- Phiếu đang chọn ----------
 
@@ -167,6 +179,9 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyCanExecuteChangedFor(nameof(BaoTreCommand))]
     [NotifyCanExecuteChangedFor(nameof(XoaPhieuCommand))]
     [NotifyCanExecuteChangedFor(nameof(HuyPhieuCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ThanhToanCommand))]
+    [NotifyCanExecuteChangedFor(nameof(TraThuCungCommand))]
+    [NotifyCanExecuteChangedFor(nameof(MoAnhCommand))]
     [NotifyPropertyChangedFor(nameof(GhiChuThaoTac))]
     private PhieuTheoDoiDto? _phieuChon;
 
@@ -184,11 +199,18 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     {
         null => string.Empty,
         { TrangThai: TrangThaiPhieu.DaDatLich } p when p.NgayGioHen.Date == DateTime.Today =>
-            "Khách đến thì bấm Nhận thú cưng, giờ bắt đầu tính từ lúc nhận.",
-        { TrangThai: TrangThaiPhieu.DaDatLich } => "Chỉ nhận thú cưng đúng ngày hẹn.",
-        { TrangThai: TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien } =>
-            "Phiếu đã nhận thú cưng nên không dời lịch hay báo trễ được. Chưa thanh toán thì vẫn huỷ được.",
-        _ => "Phiếu này đã đóng nên không còn thao tác dời lịch.",
+            "Khách đến thì bấm Nhận thú cưng, giờ bắt đầu tính từ lúc nhận." + (p.DaBaoTre ? " Phiếu đã báo trễ 1 lần." : ""),
+        { TrangThai: TrangThaiPhieu.DaDatLich } p =>
+            "Chỉ nhận thú cưng đúng ngày hẹn." + (p.DaBaoTre ? " Phiếu đã báo trễ 1 lần." : ""),
+        { TrangThai: TrangThaiPhieu.DaNhanThuCung, DuAnhNhan: false } p =>
+            $"Cần ít nhất {p.SoAnhToiThieu} ảnh lúc nhận mới bắt đầu chăm sóc được. Thanh toán được trước hoặc sau khi chăm sóc.",
+        { TrangThai: TrangThaiPhieu.DaNhanThuCung } => "Groomer rảnh thì bấm Bắt đầu chăm sóc. Thanh toán được trước hoặc sau khi chăm sóc.",
+        { TrangThai: TrangThaiPhieu.DangThucHien } p =>
+            $"Groomer báo xong thì bấm Hoàn tất chăm sóc, chụp ít nhất {p.SoAnhToiThieu} ảnh sau chăm sóc để hoàn tất.",
+        { ChoKhachDon: true, DaThanhToan: false } => "Khách thanh toán xong mới trả thú cưng được.",
+        { ChoKhachDon: true } => "Khách đến đón thì bấm Trả thú cưng, lồng sẽ trống lại.",
+        { TrangThai: TrangThaiPhieu.HoanTat } p => $"Đã trả thú cưng lúc {p.GioTraHienThi}.",
+        _ => "Phiếu này đã đóng, không còn thao tác.",
     };
 
     // ---------- Tải dữ liệu ----------
@@ -217,6 +239,11 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 
         DangOTiem.Clear();
         foreach (var p in kq.DuLieu!) DangOTiem.Add(p);
+        var truocHomNay = DangOTiem.Count(p => p.NgayGioHen.Date < DateTime.Today);
+        TomTatDangOTiem = DangOTiem.Count == 0
+            ? "Không có thú cưng nào đang ở tiệm."
+            : $"{DangOTiem.Count} thú cưng đang ở tiệm"
+              + (truocHomNay > 0 ? $", {truocHomNay} từ ngày trước chưa trả (bấm lồng để xem)." : ".");
 
         var long_ = await _service.LayTinhTrangLongAsync();
         if (!long_.ThanhCong)
@@ -245,7 +272,9 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
             return;
         }
 
-        DungLich(kq.DuLieu!);
+        var tuan = kq.DuLieu!;
+        if (TrangThaiLoc.ChiDangOTiem) tuan = tuan with { Phieu = tuan.Phieu.Where(p => p.DangOTiem).ToList() };
+        DungLich(tuan);
     }
 
     /// <summary>Dựng 7 cột ngày và các khối phiếu: vị trí theo giờ hẹn, phiếu trùng giờ xếp cạnh nhau (mỗi phiếu một làn).</summary>
@@ -423,26 +452,57 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         if (_hopThoai.MoHopThoai(vm) == true)
         {
             HienThongBao(vm.KetQuaThongBao, vm.CoCanhBaoSauNhan ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
-            await TaiLaiAsync();
+            _maCanChon = phieu.MaPhieu;
+            await TaiDuLieuAsync();
+
+            // Nhận xong thì chụp ảnh lúc nhận luôn (BR18: đủ ảnh mới bắt đầu chăm sóc được).
+            await MoHopThoaiAnhAsync(phieu.MaPhieu, CheDoAnh.Xem);
         }
     }
 
+    /// <summary>Bắt đầu chăm sóc; chưa đủ ảnh lúc nhận thì mở hộp thoại ảnh để chụp thêm rồi bắt đầu từ đó (BR18).</summary>
     [RelayCommand(CanExecute = nameof(CoTheBatDau))]
     private async Task BatDauAsync()
     {
         var phieu = PhieuChon;
         if (phieu is null) return;
+        if (!phieu.DuAnhNhan)
+        {
+            await MoHopThoaiAnhAsync(phieu.MaPhieu, CheDoAnh.BatDau);
+            return;
+        }
         await ChayAsync(_service.BatDauChamSocAsync(phieu.MaPhieu));
     }
 
+    /// <summary>Hoàn tất chăm sóc: mở hộp thoại để chụp ảnh sau chăm sóc (đủ số tối thiểu) rồi hoàn tất (BR18).</summary>
     [RelayCommand(CanExecute = nameof(CoTheHoanTat))]
-    private async Task HoanTatAsync()
+    private Task HoanTatAsync() => PhieuChon is { } p ? MoHopThoaiAnhAsync(p.MaPhieu, CheDoAnh.HoanTat) : Task.CompletedTask;
+
+    // ---------- Ảnh thú cưng ----------
+
+    private bool CoTheXemAnh() => PhieuChon?.CoAnh == true;
+
+    [RelayCommand(CanExecute = nameof(CoTheXemAnh))]
+    private Task MoAnhAsync() => PhieuChon is { } p ? MoHopThoaiAnhAsync(p.MaPhieu, CheDoAnh.Xem) : Task.CompletedTask;
+
+    /// <summary>Mở hộp thoại ảnh của phiếu; làm xong bước chính hoặc có thay đổi ảnh thì tải lại lịch và giữ phiếu đang chọn.</summary>
+    private async Task MoHopThoaiAnhAsync(int maPhieu, CheDoAnh cheDo)
     {
-        var phieu = PhieuChon;
-        if (phieu is null) return;
-        if (!_hopThoai.XacNhan($"Groomer đã báo xong {phieu.TenThuCung}? Phiếu sẽ chuyển sang Hoàn tất chăm sóc.", "Hoàn tất chăm sóc"))
+        var vm = new AnhPhieuViewModel(_anh, _service, _hopThoai, maPhieu, cheDo);
+        var loi = await vm.TaiAsync();
+        if (loi is not null)
+        {
+            HienThongBao(loi, LoaiThongBao.Loi);
             return;
-        await ChayAsync(_service.HoanTatChamSocAsync(phieu.MaPhieu));
+        }
+
+        var ok = _hopThoai.MoHopThoai(vm) == true;
+        if (ok && !string.IsNullOrEmpty(vm.KetQuaThongBao)) HienThongBao(vm.KetQuaThongBao, LoaiThongBao.ThanhCong);
+        if (ok || vm.DaThayDoi)
+        {
+            _maCanChon = maPhieu;
+            await TaiDuLieuAsync();
+        }
     }
 
     [RelayCommand(CanExecute = nameof(CoTheDoiLong))]
@@ -526,7 +586,6 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     {
         HienThongBao($"Đã lập phiếu {QuyTacPhieu.MaHienThi(kq.MaPhieu)} lúc {QuyTacPhieu.NgayGio(kq.NgayGioHen)}.", LoaiThongBao.ThanhCong);
         _maCanChon = kq.MaPhieu;
-        TabChon = TabLichHen;
         await TaiDangOTiemAsync();
         if (QuyTacPhieu.DauTuan(kq.NgayGioHen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = kq.NgayGioHen;
         else await TaiLichAsync();
@@ -574,6 +633,39 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
         if (kq.ThanhCong) await TaiLaiAsync();
     }
+
+    // ---------- Thanh toán, trả thú cưng ----------
+
+    private bool CoTheThanhToan() => PhieuChon?.CoTheThanhToan == true;
+
+    private bool CoTheTra() => PhieuChon?.CoTheTra == true;
+
+    /// <summary>Thanh toán (UC16): xem lại dịch vụ, tổng tiền, chọn phương thức.</summary>
+    [RelayCommand(CanExecute = nameof(CoTheThanhToan))]
+    private async Task ThanhToanAsync()
+    {
+        var phieu = PhieuChon;
+        if (phieu is null) return;
+
+        var dong = await _service.LayDichVuCuaPhieuAsync(phieu.MaPhieu);
+        if (!dong.ThanhCong)
+        {
+            HienThongBao(dong.ThongBao, LoaiThongBao.Loi);
+            return;
+        }
+
+        var vm = new ThanhToanViewModel(_service, phieu, dong.DuLieu!);
+        if (_hopThoai.MoHopThoai(vm) != true) return;
+        HienThongBao(vm.KetQuaThongBao, LoaiThongBao.ThanhCong);
+        await TaiDuLieuAsync();
+    }
+
+    /// <summary>
+    /// Trả thú cưng cho khách (BR17): Hoàn tất và đã thanh toán. Hiện ảnh lúc nhận và sau chăm sóc cạnh nhau cho khách xem
+    /// (UC14, UC21), bấm Trả thú cưng thì ghi giờ trả, lồng trống lại.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CoTheTra))]
+    private Task TraThuCungAsync() => PhieuChon is { } p ? MoHopThoaiAnhAsync(p.MaPhieu, CheDoAnh.TraThuCung) : Task.CompletedTask;
 
     private async Task ChayAsync(Task<KetQua> viec)
     {

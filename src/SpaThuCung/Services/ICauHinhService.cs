@@ -18,6 +18,15 @@ public interface ICauHinhService
     /// <summary>Đường dẫn đầy đủ của thư mục ảnh thú cưng.</summary>
     Task<KetQua<string>> LayThuMucAnhAsync();
 
+    /// <summary>Số lồng đang sử dụng của hai loại (Đặt lịch, Walk-in) và số lồng đang giữ thú cưng.</summary>
+    Task<KetQua<CauHinhLongDto>> LayCauHinhLongAsync();
+
+    /// <summary>
+    /// Đặt số lồng mỗi loại (chỉ Quản lý). Tăng thì dùng lại lồng đã ngừng trước, hết thì tạo lồng mới (L07, W05...).
+    /// Giảm thì ngừng sử dụng các lồng có số lớn nhất đang trống; không giảm xuống dưới số lồng đang giữ thú cưng.
+    /// </summary>
+    Task<KetQua> CapNhatSoLongAsync(int soDatLich, int soWalkIn);
+
     /// <summary>Tất cả ca (cả ca đã ngừng), sắp theo giờ bắt đầu.</summary>
     Task<KetQua<List<CaLamViecDto>>> LayDanhSachCaAsync();
 

@@ -91,8 +91,14 @@
             <ui:Button Content="Thêm thú cưng" Margin="0,0,8,6" Style="{StaticResource NutChinh}"
                        Icon="{ui:SymbolIcon Add24}"
                        Command="{Binding ThemCommand}" />
-            <ui:Button Content="Sửa" Margin="0,0,16,6" Style="{StaticResource NutPhu}"
+            <ui:Button Content="Sửa" Margin="0,0,8,6" Style="{StaticResource NutPhu}"
                        Command="{Binding SuaCommand}" />
+            <ui:Button Content="Ảnh đại diện..." Margin="0,0,8,6" Style="{StaticResource NutPhu}"
+                       Icon="{ui:SymbolIcon Image24}"
+                       ToolTip="Chọn ảnh đại diện cho thú cưng đang chọn, để dễ nhận ra khi tìm và khi lập phiếu."
+                       Command="{Binding DoiAnhDaiDienCommand}" />
+            <ui:Button Content="Bỏ ảnh" Margin="0,0,16,6" Style="{StaticResource NutPhu}"
+                       Command="{Binding BoAnhDaiDienCommand}" />
             <TextBlock Text="{Binding TomTat}" FontSize="13" VerticalAlignment="Center" Margin="0,0,0,6"
                        Foreground="{StaticResource MauChuPhu}" />
         </WrapPanel>
@@ -149,11 +155,29 @@
                           CanUserAddRows="False"
                           CanUserDeleteRows="False"
                           CanUserResizeRows="False"
-                          RowHeight="40"
+                          RowHeight="48"
                           Margin="4"
                           Background="Transparent"
                           BorderThickness="0">
                     <DataGrid.Columns>
+                        <DataGridTemplateColumn Header="Ảnh" Width="60">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource MauChon}">
+                                        <Grid>
+                                            <ui:SymbolIcon Symbol="AnimalDog24" FontSize="18" Foreground="{StaticResource MauNhanDam}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            <Ellipse Width="40" Height="40">
+                                                <Ellipse.Fill>
+                                                    <ImageBrush Stretch="UniformToFill"
+                                                                ImageSource="{Binding AnhDaiDien, Converter={StaticResource DuongDanAnh}, ConverterParameter=120}" />
+                                                </Ellipse.Fill>
+                                            </Ellipse>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
                         <DataGridTextColumn Header="Mã" Width="80"
                                             Binding="{Binding MaHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />

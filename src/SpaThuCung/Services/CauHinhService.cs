@@ -57,6 +57,9 @@ public class CauHinhService : ICauHinhService
             if (loi is not null) return KetQua.Loi($"{ts.Ten}: {loi}");
         }
 
+        if (thongSo.GiaTriSo[MaCauHinh.SoAnhToiThieu] > thongSo.GiaTriSo[MaCauHinh.SoAnhToiDa])
+            return KetQua.Loi("Số ảnh tối thiểu mỗi loại không được lớn hơn số ảnh tối đa.");
+
         var loiThuMuc = QuyTacCauHinh.KiemTraThuMuc(thongSo.ThuMucAnh);
         if (loiThuMuc is not null) return KetQua.Loi($"Thư mục ảnh: {loiThuMuc}");
         var thuMuc = thongSo.ThuMucAnh.Trim();
@@ -107,6 +110,115 @@ public class CauHinhService : ICauHinhService
         return kq.ThanhCong
             ? KetQua<string>.Ok(QuyTacCauHinh.DuongDanDayDu(kq.DuLieu!.ThuMucAnh))
             : KetQua<string>.Loi(kq.ThongBao);
+    }
+
+    // ---------- Số lồng ----------
+
+    public async Task<KetQua<CauHinhLongDto>> LayCauHinhLongAsync()
+    {
+        if (!_phien.DaDangNhap) return KetQua<CauHinhLongDto>.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var cacLong = await db.Long.AsNoTracking().Where(l => l.DangSuDung).ToListAsync();
+            var dangGiu = await LayLongDangGiuAsync(db);
+            int Dem(string loai) => cacLong.Count(l => l.LoaiLong == loai);
+            int Giu(string loai) => cacLong.Count(l => l.LoaiLong == loai && dangGiu.Contains(l.MaLong));
+            return KetQua<CauHinhLongDto>.Ok(new CauHinhLongDto(Dem(LoaiLong.DatLich), Dem(LoaiLong.WalkIn),
+                Giu(LoaiLong.DatLich), Giu(LoaiLong.WalkIn)));
+        }
+        catch (Exception)
+        {
+            return KetQua<CauHinhLongDto>.Loi(LoiKetNoi);
+        }
+    }
+
+    /// <summary>Mã các lồng đang giữ thú cưng (Đã nhận, Đang chăm sóc, Hoàn tất chưa trả).</summary>
+    private static async Task<HashSet<int>> LayLongDangGiuAsync(SpaDbContext db)
+    {
+        var giuLong = QuyTacPhieu.TrangThaiGiuLong;
+        var ds = await db.PhieuDichVu.AsNoTracking()
+            .Where(p => p.MaLong != null
+                        && (giuLong.Contains(p.TrangThai) || (p.TrangThai == TrangThaiPhieu.HoanTat && p.GioTra == null)))
+            .Select(p => p.MaLong!.Value).ToListAsync();
+        return ds.ToHashSet();
+    }
+
+    public async Task<KetQua> CapNhatSoLongAsync(int soDatLich, int soWalkIn)
+    {
+        if (!_phien.LaQuanLy) return KetQua.Loi(LoiQuyen);
+        var loiDl = QuyTacCauHinh.KiemTraSoLong("Đặt lịch", soDatLich.ToString(CultureInfo.InvariantCulture), out _);
+        if (loiDl is not null) return KetQua.Loi($"Số lồng Đặt lịch: {loiDl}");
+        var loiWi = QuyTacCauHinh.KiemTraSoLong("Walk-in", soWalkIn.ToString(CultureInfo.InvariantCulture), out _);
+        if (loiWi is not null) return KetQua.Loi($"Số lồng Walk-in: {loiWi}");
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await using var gd = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+
+            var tatCa = await db.Long.ToListAsync();
+            var dangGiu = await LayLongDangGiuAsync(db);
+
+            var loi = ApDungSoLong(db, tatCa, dangGiu, LoaiLong.DatLich, "L", soDatLich)
+                      ?? ApDungSoLong(db, tatCa, dangGiu, LoaiLong.WalkIn, "W", soWalkIn);
+            if (loi is not null) return KetQua.Loi(loi);
+
+            await db.SaveChangesAsync();
+            await gd.CommitAsync();
+            return KetQua.Ok($"Đã lưu số lồng: {soDatLich} lồng Đặt lịch, {soWalkIn} lồng Walk-in.");
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (InvalidOperationException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    /// <summary>Đưa số lồng đang sử dụng của một loại về mong muốn; trả lỗi bằng chữ nếu không giảm được.</summary>
+    private static string? ApDungSoLong(SpaDbContext db, List<Long> tatCa, HashSet<int> dangGiu, string loai, string tienTo, int mongMuon)
+    {
+        var cua = tatCa.Where(l => l.LoaiLong == loai).OrderBy(l => l.TenLong, StringComparer.Ordinal).ToList();
+        var dangDung = cua.Where(l => l.DangSuDung).ToList();
+
+        if (mongMuon < dangDung.Count)
+        {
+            var boBot = dangDung.Count - mongMuon;
+            var trong = dangDung.Where(l => !dangGiu.Contains(l.MaLong)).OrderByDescending(l => l.TenLong, StringComparer.Ordinal).ToList();
+            if (trong.Count < boBot)
+            {
+                var giu = dangDung.Count - trong.Count;
+                return $"Không giảm lồng {loai} xuống {mongMuon} được: đang có {giu} lồng giữ thú cưng, "
+                       + $"chỉ giảm được xuống còn {giu}. Chờ trả thú cưng rồi giảm sau.";
+            }
+            foreach (var l in trong.Take(boBot)) l.DangSuDung = false;
+            return null;
+        }
+
+        var them = mongMuon - dangDung.Count;
+        foreach (var l in cua.Where(l => !l.DangSuDung).Take(them))
+        {
+            l.DangSuDung = true;
+            them--;
+        }
+        var so = tatCa.Select(l => l.TenLong)
+            .Where(t => t.StartsWith(tienTo, StringComparison.Ordinal) && int.TryParse(t[tienTo.Length..], out _))
+            .Select(t => int.Parse(t[tienTo.Length..], CultureInfo.InvariantCulture))
+            .DefaultIfEmpty(0).Max();
+        for (var i = 0; i < them; i++)
+        {
+            so++;
+            db.Long.Add(new Long { TenLong = $"{tienTo}{so:00}", LoaiLong = loai, DangSuDung = true });
+        }
+        return null;
     }
 
     // ---------- Ca làm việc ----------

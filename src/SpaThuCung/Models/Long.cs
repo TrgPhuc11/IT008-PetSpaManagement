@@ -13,4 +13,7 @@ public class Long
     public string LoaiLong { get; set; } = Models.LoaiLong.DatLich;
 
     public string? GhiChu { get; set; }
+
+    /// <summary>false = đã ngừng sử dụng (giảm số lồng ở Cấu hình): không được gán cho phiếu mới, phiếu cũ vẫn trỏ tới.</summary>
+    public bool DangSuDung { get; set; } = true;
 }

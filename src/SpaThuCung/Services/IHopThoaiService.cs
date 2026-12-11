@@ -24,6 +24,18 @@ public interface IHopThoaiService
     /// <summary>Hộp thoại mở một tệp (ví dụ boLoc "Tệp sao lưu (*.bak)|*.bak"); null nếu người dùng huỷ.</summary>
     string? ChonTep(string tieuDe, string boLoc, string? thuMucBanDau);
 
+    /// <summary>Hộp thoại chọn một hoặc nhiều tệp ảnh (JPG, PNG, BMP); null nếu người dùng huỷ.</summary>
+    string[]? ChonNhieuTepAnh(string tieuDe, bool nhieuTep = true);
+
+    /// <summary>
+    /// Ảnh đang có trong clipboard (ảnh chụp màn hình / ảnh đã copy, hoặc các tệp ảnh đã copy trong File Explorer),
+    /// mỗi ảnh là nội dung tệp. Danh sách rỗng nếu clipboard không có ảnh.
+    /// </summary>
+    List<byte[]> LayAnhTuClipboard();
+
+    /// <summary>Mở tệp bằng chương trình mặc định của Windows (ví dụ xem ảnh cỡ lớn).</summary>
+    void MoTep(string duongDan);
+
     /// <summary>Thông báo có nút OK, chờ người dùng đóng.</summary>
     void ThongBao(string noiDung, string tieuDe);
 }

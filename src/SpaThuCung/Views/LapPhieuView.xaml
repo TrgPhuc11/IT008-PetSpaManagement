@@ -244,6 +244,18 @@
                                 <ListBox.ItemTemplate>
                                     <DataTemplate>
                                         <DockPanel>
+                                            <Border DockPanel.Dock="Left" Margin="0,0,8,0" Width="32" Height="32" CornerRadius="16" Background="{StaticResource MauChon}">
+                                                <Grid>
+                                                    <ui:SymbolIcon Symbol="AnimalDog24" FontSize="16" Foreground="{StaticResource MauNhanDam}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <Ellipse Width="32" Height="32">
+                                                        <Ellipse.Fill>
+                                                            <ImageBrush Stretch="UniformToFill"
+                                                                        ImageSource="{Binding AnhDaiDien, Converter={StaticResource DuongDanAnh}, ConverterParameter=160}" />
+                                                        </Ellipse.Fill>
+                                                    </Ellipse>
+                                                </Grid>
+                                            </Border>
                                             <TextBlock DockPanel.Dock="Right" Text="Chưa tiêm phòng" FontSize="11"
                                                        VerticalAlignment="Center" Foreground="{StaticResource MauLoiChu}">
                                                 <TextBlock.Style>
@@ -256,7 +268,7 @@
                                                     </Style>
                                                 </TextBlock.Style>
                                             </TextBlock>
-                                            <TextBlock TextTrimming="CharacterEllipsis" Foreground="{StaticResource MauChu}">
+                                            <TextBlock TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{StaticResource MauChu}">
                                                 <Run Text="{Binding Ten, Mode=OneWay}" FontWeight="SemiBold" />
                                                 <Run Text="{Binding Loai, Mode=OneWay, StringFormat=' · {0}'}" />
                                                 <Run Text="{Binding CanNangHienThi, Mode=OneWay, StringFormat=' · {0} kg'}" />
@@ -267,6 +279,29 @@
                             </ListBox>
 
                             <StackPanel Visibility="{Binding CoThuCung, Converter={StaticResource BoolToVis}}">
+                                <!-- Ảnh đại diện của thú cưng đang chọn -->
+                                <DockPanel Margin="0,12,0,0">
+                                    <Border DockPanel.Dock="Left" Margin="0,0,12,0" Width="64" Height="64" CornerRadius="32" Background="{StaticResource MauChon}">
+                                                <Grid>
+                                                    <ui:SymbolIcon Symbol="AnimalDog24" FontSize="28" Foreground="{StaticResource MauNhanDam}"
+                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                    <Ellipse Width="64" Height="64">
+                                                        <Ellipse.Fill>
+                                                            <ImageBrush Stretch="UniformToFill"
+                                                                        ImageSource="{Binding ThuCungChon.AnhDaiDien, Converter={StaticResource DuongDanAnh}, ConverterParameter=160}" />
+                                                        </Ellipse.Fill>
+                                                    </Ellipse>
+                                                </Grid>
+                                            </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ThuCungChon.Ten}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource MauChu}" />
+                                        <ui:Button Content="Đổi ảnh đại diện..." Margin="0,6,0,0" Height="32" Icon="{ui:SymbolIcon Image24}"
+                                                   Background="{StaticResource MauNutPhu}" BorderBrush="{StaticResource MauVien}"
+                                                   Foreground="{StaticResource MauChu}"
+                                                   ToolTip="Ảnh để dễ nhận ra thú cưng khi tìm. Nhận thú cưng xong, ảnh lúc nhận đầu tiên cũng tự thành ảnh đại diện nếu chưa có."
+                                                   Command="{Binding DoiAnhDaiDienCommand}" />
+                                    </StackPanel>
+                                </DockPanel>
                                 <TextBlock Text="Cân nặng lúc lập phiếu (kg) *" Style="{StaticResource NhanO}" />
                                 <ui:TextBox MaxLength="7" PlaceholderText="Ví dụ 4,5"
                                             Text="{Binding CanNang, Mode=TwoWay}" />

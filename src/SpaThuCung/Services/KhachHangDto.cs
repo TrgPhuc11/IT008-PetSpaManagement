@@ -40,12 +40,13 @@ public sealed class KhachHangDto
     public string TenVaSdt => $"{HoTen} · {Sdt}";
 }
 
-/// <summary>Thú cưng để hiển thị, kèm tên và SĐT chủ.</summary>
-public sealed class ThuCungDto
+/// <summary>Thú cưng để hiển thị, kèm tên và SĐT chủ. Ảnh đại diện đổi được tại chỗ (báo cho giao diện vẽ lại).</summary>
+public sealed class ThuCungDto : CommunityToolkit.Mvvm.ComponentModel.ObservableObject
 {
     public ThuCungDto(int maThuCung, int maKh, string tenChu, string sdtChu, string ten, string loai, decimal canNang,
-        bool daTiemPhong, string? ghiChu)
+        bool daTiemPhong, string? ghiChu, string? anhDaiDien = null)
     {
+        _anhDaiDien = anhDaiDien;
         MaThuCung = maThuCung;
         MaKh = maKh;
         TenChu = tenChu;
@@ -66,6 +67,20 @@ public sealed class ThuCungDto
     public decimal CanNang { get; }
     public bool DaTiemPhong { get; }
     public string? GhiChu { get; }
+
+    private string? _anhDaiDien;
+
+    /// <summary>Đường dẫn đầy đủ của ảnh đại diện; null nếu chưa có.</summary>
+    public string? AnhDaiDien
+    {
+        get => _anhDaiDien;
+        set
+        {
+            if (SetProperty(ref _anhDaiDien, value)) OnPropertyChanged(nameof(CoAnhDaiDien));
+        }
+    }
+
+    public bool CoAnhDaiDien => !string.IsNullOrEmpty(AnhDaiDien);
 
     /// <summary>Mã dạng TC001.</summary>
     public string MaHienThi => $"TC{MaThuCung:000}";

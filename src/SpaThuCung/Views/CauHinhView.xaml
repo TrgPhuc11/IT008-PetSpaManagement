@@ -292,6 +292,59 @@
                 </ScrollViewer>
             </TabItem>
 
+            <!-- ================= Thẻ Lồng ================= -->
+            <TabItem Header="Lồng">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Border Style="{StaticResource The}" Margin="0,12,0,0" Padding="18,14" MaxWidth="820" HorizontalAlignment="Left">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource ChuPhu}" Margin="0,0,0,16"
+                                       Text="Lồng chia hai loại: lồng Đặt lịch dành cho phiếu đặt lịch (hết thì mượn lồng Walk-in trống), lồng Walk-in dành cho khách vãng lai. Tăng số lồng thì lồng mới được thêm (L07, W05...); giảm thì các lồng số lớn nhất đang trống được ngừng sử dụng." />
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="260" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="60" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Số lồng Đặt lịch" FontSize="14" Margin="0,8,12,0" Foreground="{StaticResource MauChu}" />
+                                <ui:TextBox Grid.Column="1" MaxLength="2" TextAlignment="Right"
+                                            Text="{Binding SoLongDatLich, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Column="2" Text="lồng" Margin="8,8,0,0" FontSize="14" Foreground="{StaticResource MauChuPhu}" />
+                                <StackPanel Grid.Column="3" Margin="8,0,0,0">
+                                    <TextBlock Text="Tên lồng L01, L02, ..." Style="{StaticResource ChuPhu}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding LoiSoLongDatLich}" Style="{StaticResource ChuLoi}"
+                                               Visibility="{Binding CoLoiSoLong, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Grid>
+                            <Grid Margin="0,0,0,16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="260" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="60" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Số lồng Walk-in" FontSize="14" Margin="0,8,12,0" Foreground="{StaticResource MauChu}" />
+                                <ui:TextBox Grid.Column="1" MaxLength="2" TextAlignment="Right"
+                                            Text="{Binding SoLongWalkIn, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                <TextBlock Grid.Column="2" Text="lồng" Margin="8,8,0,0" FontSize="14" Foreground="{StaticResource MauChuPhu}" />
+                                <StackPanel Grid.Column="3" Margin="8,0,0,0">
+                                    <TextBlock Text="Tên lồng W01, W02, ..." Style="{StaticResource ChuPhu}" Margin="0,2,0,0" />
+                                    <TextBlock Text="{Binding LoiSoLongWalkIn}" Style="{StaticResource ChuLoi}"
+                                               Visibility="{Binding CoLoiSoLong, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding GhiChuSoLong}" Style="{StaticResource ChuPhu}" Margin="0,0,0,16" />
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button Content="Lưu số lồng" MinWidth="120" Margin="0,0,8,0" Style="{StaticResource NutChinh}"
+                                           Command="{Binding LuuSoLongCommand}" />
+                                <ui:Button Content="Hoàn tác" MinWidth="96" Style="{StaticResource NutPhu}"
+                                           Command="{Binding HoanTacSoLongCommand}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </ScrollViewer>
+            </TabItem>
+
             <!-- ================= Thẻ Thông số ================= -->
             <TabItem Header="Thông số">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">

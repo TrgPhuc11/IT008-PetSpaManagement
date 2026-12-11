@@ -6,6 +6,9 @@ namespace SpaThuCung.Services;
 /// </summary>
 public sealed record ThongSoDto(IReadOnlyDictionary<string, int> GiaTriSo, string ThuMucAnh);
 
+/// <summary>Số lồng đang sử dụng theo loại và số lồng đang giữ thú cưng (không giảm xuống dưới số này được).</summary>
+public sealed record CauHinhLongDto(int SoDatLich, int SoWalkIn, int DangGiuDatLich, int DangGiuWalkIn);
+
 /// <summary>Một ca làm việc. MaCa = 0 khi thêm ca mới.</summary>
 public sealed record CaLamViecDto(
     int MaCa,

@@ -1,4 +1,5 @@
 using System.Data;
+using System.IO;
 using Microsoft.EntityFrameworkCore;
 using SpaThuCung.Data;
 using SpaThuCung.Models;
@@ -113,14 +114,15 @@ public class TheoDoiService : ITheoDoiService
             var dangGiu = await db.PhieuDichVu.AsNoTracking()
                 .Where(p => p.MaLong != null
                             && (giuLong.Contains(p.TrangThai) || (p.TrangThai == TrangThaiPhieu.HoanTat && p.GioTra == null)))
-                .Select(p => new { MaLong = p.MaLong!.Value, p.ThuCung!.Ten })
+                .Select(p => new { MaLong = p.MaLong!.Value, p.ThuCung!.Ten, p.MaPhieu, p.NgayGioHen })
                 .ToListAsync();
-            var tenTheoLong = dangGiu.GroupBy(x => x.MaLong).ToDictionary(g => g.Key, g => g.First().Ten);
+            var theoLong = dangGiu.GroupBy(x => x.MaLong).ToDictionary(g => g.Key, g => g.First());
 
             var cacLong = await db.Long.AsNoTracking().OrderBy(l => l.TenLong).ToListAsync();
+            cacLong = cacLong.Where(l => l.DangSuDung || theoLong.ContainsKey(l.MaLong)).ToList();
             var ds = cacLong
-                .Select(l => tenTheoLong.TryGetValue(l.MaLong, out var ten)
-                    ? new LongTinhTrangDto(l.MaLong, l.TenLong, l.LoaiLong, false, ten)
+                .Select(l => theoLong.TryGetValue(l.MaLong, out var g)
+                    ? new LongTinhTrangDto(l.MaLong, l.TenLong, l.LoaiLong, false, g.Ten, g.MaPhieu, g.NgayGioHen)
                     : new LongTinhTrangDto(l.MaLong, l.TenLong, l.LoaiLong, true, null))
                 .OrderByDescending(x => x.Trong) // lồng trống đứng trước
                 .ThenBy(x => x.TenLong)
@@ -365,6 +367,10 @@ public class TheoDoiService : ITheoDoiService
             if (p.TrangThai != TrangThaiPhieu.DaNhanThuCung)
                 return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ bắt đầu chăm sóc phiếu Đã nhận thú cưng.");
 
+            // BR18: đủ ảnh lúc nhận mới bắt đầu chăm sóc.
+            var loiAnh = await KiemTraDuAnhAsync(db, p.MaPhieu, LoaiAnh.LucNhan, "bắt đầu chăm sóc");
+            if (loiAnh is not null) return KetQua.Loi(loiAnh);
+
             // BR16: có Groomer và Groomer không có phiếu khác đang thực hiện.
             if (p.MaGroomer is null || p.Groomer is null)
                 return KetQua.Loi("Phiếu chưa có Groomer. Bấm \"Phân công Groomer\" trước khi bắt đầu chăm sóc.");
@@ -434,9 +440,100 @@ public class TheoDoiService : ITheoDoiService
             if (p.TrangThai != TrangThaiPhieu.DangThucHien)
                 return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\", chỉ hoàn tất phiếu đang thực hiện chăm sóc.");
 
+            var loiAnh = await KiemTraDuAnhAsync(db, p.MaPhieu, LoaiAnh.SauChamSoc, "hoàn tất chăm sóc");
+            if (loiAnh is not null) return KetQua.Loi(loiAnh);
+
             p.TrangThai = TrangThaiPhieu.HoanTat;
             await db.SaveChangesAsync();
             return KetQua.Ok($"Đã hoàn tất chăm sóc {p.ThuCung!.Ten}. Thú cưng ở lại lồng chờ khách đón.");
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    // ---------- Thanh toán, trả thú cưng ----------
+
+    public async Task<KetQua<List<DongNhanDto>>> LayDichVuCuaPhieuAsync(int maPhieu)
+    {
+        if (!_phien.DaDangNhap) return KetQua<List<DongNhanDto>>.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var ds = await db.ChiTietPhieu.AsNoTracking()
+                .Where(c => c.MaPhieu == maPhieu)
+                .OrderBy(c => c.DichVu!.TenDv)
+                .Select(c => new DongNhanDto(c.MaDv, c.DichVu!.TenDv, c.DonGia, c.ThoiLuong, c.GhiChu))
+                .ToListAsync();
+            return KetQua<List<DongNhanDto>>.Ok(ds);
+        }
+        catch (Exception)
+        {
+            return KetQua<List<DongNhanDto>>.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> ThanhToanAsync(int maPhieu, string phuongThuc)
+    {
+        if (!_phien.DaDangNhap || _phien.NhanVienHienTai is null) return KetQua.Loi(LoiChuaDangNhap);
+        if (phuongThuc is not (TrangThaiThanhToan.TienMat or TrangThaiThanhToan.ChuyenKhoan))
+            return KetQua.Loi("Hãy chọn phương thức thanh toán: Tiền mặt hoặc Chuyển khoản.");
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung).FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+            if (p.TtThanhToan == TrangThaiThanhToan.DaThanhToan) return KetQua.Loi("Phiếu này đã thanh toán rồi.");
+            var dangOTiem = p.TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien
+                            || (p.TrangThai == TrangThaiPhieu.HoanTat && p.GioTra is null);
+            if (!dangOTiem)
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\". Chỉ thanh toán phiếu đã nhận thú cưng và chưa trả.");
+
+            p.TtThanhToan = TrangThaiThanhToan.DaThanhToan;
+            p.PhuongThuc = phuongThuc;
+            await db.SaveChangesAsync();
+            return KetQua.Ok($"Đã thanh toán {QuyTacDichVu.TienHienThi(p.TongTien)} đ ({phuongThuc}) cho phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} của {p.ThuCung!.Ten}.");
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> TraThuCungAsync(int maPhieu)
+    {
+        var nv = _phien.NhanVienHienTai;
+        if (!_phien.DaDangNhap || nv is null) return KetQua.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung).Include(x => x.Long)
+                .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+            if (p.GioTra is not null) return KetQua.Loi("Thú cưng của phiếu này đã được trả rồi.");
+            if (p.TrangThai != TrangThaiPhieu.HoanTat)
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\". Chỉ trả thú cưng khi đã Hoàn tất chăm sóc.");
+            if (p.TtThanhToan != TrangThaiThanhToan.DaThanhToan)
+                return KetQua.Loi("Phiếu chưa thanh toán. Khách thanh toán xong mới trả thú cưng được.");
+
+            var bayGio = QuyTacPhieu.CatGiay(DateTime.Now);
+            var tenLong = p.Long?.TenLong ?? "—";
+            p.GioTra = bayGio;
+            p.NhatKy.Add(TaoNhatKy(nv.MaNv, bayGio, HanhDongNhatKy.TraThuCung, $"Trả {p.ThuCung!.Ten}, trả lồng {tenLong}"));
+            await db.SaveChangesAsync();
+            return KetQua.Ok($"Đã trả {p.ThuCung.Ten} cho khách lúc {QuyTacPhieu.Gio(bayGio)}, lồng {tenLong} trống lại.");
         }
         catch (DbUpdateException)
         {
@@ -679,12 +776,15 @@ public class TheoDoiService : ITheoDoiService
             var hen = QuyTacPhieu.NgayGio(p.NgayGioHen);
 
             // Xoá bảng con trước (không phụ thuộc ON DELETE CASCADE của CSDL).
+            var thuMucAnh = await AnhService.DocThuMucAnhAsync(db);
+            var tepAnh = p.HinhAnh.Select(a => Path.Combine(thuMucAnh, a.DuongDan)).ToList();
             db.HinhAnhPhieu.RemoveRange(p.HinhAnh);
             db.NhatKyPhieu.RemoveRange(p.NhatKy);
             db.ChiTietPhieu.RemoveRange(p.ChiTiet);
             db.PhieuDichVu.Remove(p);
             await db.SaveChangesAsync();
             await gd.CommitAsync();
+            foreach (var t in tepAnh) XuLyAnh.XoaTepAnToan(t);
 
             return KetQua.Ok($"Đã xoá phiếu {ma} của {ten} (hẹn {hen}).");
         }
@@ -899,6 +999,17 @@ public class TheoDoiService : ITheoDoiService
 
     // ---------- Hàm phụ ----------
 
+    /// <summary>Phiếu phải có ít nhất "số ảnh tối thiểu" ảnh của loại này (BR18); trả lỗi bằng chữ nếu thiếu.</summary>
+    private static async Task<string?> KiemTraDuAnhAsync(SpaDbContext db, int maPhieu, string loaiAnh, string viec)
+    {
+        var (toiThieu, _) = await AnhService.DocGioiHanAsync(db);
+        if (toiThieu == 0) return null;
+        var co = await db.HinhAnhPhieu.CountAsync(a => a.MaPhieu == maPhieu && a.LoaiAnh == loaiAnh);
+        return co >= toiThieu
+            ? null
+            : $"Cần ít nhất {toiThieu} ảnh {loaiAnh.ToLowerInvariant()} mới {viec} được (phiếu đang có {co} ảnh).";
+    }
+
     private static IQueryable<PhieuDichVu> TruyVanPhieu(SpaDbContext db) =>
         db.PhieuDichVu.AsNoTracking()
             .Include(p => p.ThuCung).ThenInclude(t => t!.KhachHang)
@@ -948,7 +1059,8 @@ public class TheoDoiService : ITheoDoiService
         return datLich.Concat(walkIn).ToList();
     }
 
-    private static async Task<List<PhieuTheoDoiDto>> TaoDtoAsync(SpaDbContext db, List<PhieuDichVu> ds)
+    /// <summary>Dựng DTO cho các phiếu đã Include ThuCung (kèm KhachHang), Groomer, Long. AnhService cũng dùng.</summary>
+    internal static async Task<List<PhieuTheoDoiDto>> TaoDtoAsync(SpaDbContext db, List<PhieuDichVu> ds)
     {
         // Các phiếu cùng Groomer để tính lúc Groomer rảnh (BR14).
         var cacGroomer = ds.Where(p => p.MaGroomer != null).Select(p => p.MaGroomer!.Value).Distinct().ToList();
@@ -966,13 +1078,28 @@ public class TheoDoiService : ITheoDoiService
                 .Where(n => maPhieu.Contains(n.MaPhieu) && n.HanhDong == HanhDongNhatKy.DoiDoKhachBaoTre)
                 .Select(n => n.MaPhieu).Distinct().ToListAsync()).ToHashSet();
 
+        // Số ảnh mỗi loại của từng phiếu, ảnh đại diện thú cưng (FR15, BR18).
+        var soAnh = maPhieu.Count == 0
+            ? new Dictionary<(int, string), int>()
+            : (await db.HinhAnhPhieu.AsNoTracking()
+                .Where(a => maPhieu.Contains(a.MaPhieu))
+                .GroupBy(a => new { a.MaPhieu, a.LoaiAnh })
+                .Select(g => new { g.Key.MaPhieu, g.Key.LoaiAnh, So = g.Count() })
+                .ToListAsync()).ToDictionary(x => (x.MaPhieu, x.LoaiAnh), x => x.So);
+        var thuMuc = await AnhService.DocThuMucAnhAsync(db);
+        var (toiThieu, _) = await AnhService.DocGioiHanAsync(db);
+
         return ds.Select(p => new PhieuTheoDoiDto(
             p.MaPhieu, p.MaThuCung, p.ThuCung!.Ten, p.ThuCung.Loai,
             p.ThuCung.KhachHang?.HoTen ?? string.Empty, p.ThuCung.KhachHang?.Sdt ?? string.Empty,
             p.TrangThai, p.NguonTiepNhan, p.NgayGioHen, p.GioNhan, p.GioBatDau, p.GioTra,
             p.MaLong, p.Long?.TenLong, p.MaGroomer, p.Groomer?.HoTen,
             p.TongTien, p.TongThoiGian, p.TtThanhToan, GioXongDuKien(p, lienQuan), p.LyDoHuy,
-            daBaoTre.Contains(p.MaPhieu))).ToList();
+            daBaoTre.Contains(p.MaPhieu), p.PhuongThuc,
+            AnhService.DuongDanDayDu(thuMuc, p.ThuCung.AnhDaiDien),
+            soAnh.GetValueOrDefault((p.MaPhieu, LoaiAnh.LucNhan)),
+            soAnh.GetValueOrDefault((p.MaPhieu, LoaiAnh.SauChamSoc)),
+            toiThieu)).ToList();
     }
 
     /// <summary>

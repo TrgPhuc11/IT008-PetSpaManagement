@@ -2,7 +2,7 @@ namespace SpaThuCung.Services;
 
 /// <summary>
 /// Vòng đời phiếu sau khi lập: theo dõi thú cưng (UC15), lịch hẹn theo ngày, nhận thú cưng, chuyển trạng thái, đổi lồng (UC14, FR09).
-/// Mọi nhân viên đã đăng nhập dùng được. Thanh toán, trả thú cưng, huỷ, Không đến, sửa phiếu làm ở đợt sau.
+/// Thanh toán (UC16) và trả thú cưng. Mọi nhân viên đã đăng nhập dùng được.
 /// </summary>
 public interface ITheoDoiService
 {
@@ -73,6 +73,20 @@ public interface ITheoDoiService
 
     /// <summary>Đang thực hiện chăm sóc → Hoàn tất chăm sóc. Thú cưng ở lại lồng chờ khách đón.</summary>
     Task<KetQua> HoanTatChamSocAsync(int maPhieu);
+
+    /// <summary>Các dịch vụ của phiếu kèm đơn giá, để kiểm tra trước khi thanh toán (UC16).</summary>
+    Task<KetQua<List<DongNhanDto>>> LayDichVuCuaPhieuAsync(int maPhieu);
+
+    /// <summary>
+    /// Thanh toán (UC16, BR17): phiếu Đã nhận thú cưng, Đang thực hiện chăm sóc hoặc Hoàn tất chưa trả, chưa thanh toán.
+    /// Ghi phương thức (Tiền mặt / Chuyển khoản) và chuyển sang Đã thanh toán.
+    /// </summary>
+    Task<KetQua> ThanhToanAsync(int maPhieu, string phuongThuc);
+
+    /// <summary>
+    /// Trả thú cưng (BR13, BR17): phiếu Hoàn tất chăm sóc, đã thanh toán, chưa trả. Ghi giờ trả, lồng được trả, ghi nhật ký.
+    /// </summary>
+    Task<KetQua> TraThuCungAsync(int maPhieu);
 
     /// <summary>Lồng trống có thể đổi sang cho phiếu: phiếu Walk-in chỉ dùng lồng Walk-in, phiếu đặt lịch dùng cả hai loại (BR13).</summary>
     Task<KetQua<List<LongTrongDto>>> LayLongDeDoiAsync(int maPhieu);

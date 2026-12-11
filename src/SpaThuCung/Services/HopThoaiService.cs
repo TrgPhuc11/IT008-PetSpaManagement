@@ -68,6 +68,8 @@ public class HopThoaiService : IHopThoaiService
             PhanCongGroomerViewModel vm => new PhanCongGroomerWindow(vm),
             DoiGioHenViewModel vm => new DoiGioHenWindow(vm),
             HuyPhieuViewModel vm => new HuyPhieuWindow(vm),
+            ThanhToanViewModel vm => new ThanhToanWindow(vm),
+            AnhPhieuViewModel vm => new AnhPhieuWindow(vm),
             _ => throw new ArgumentException("Chưa có hộp thoại cho ViewModel này.", nameof(viewModel)),
         };
 
@@ -102,6 +104,60 @@ public class HopThoaiService : IHopThoaiService
         var chu = Application.Current?.MainWindow;
         var ok = chu is not null ? hop.ShowDialog(chu) : hop.ShowDialog();
         return ok == true ? hop.FileName : null;
+    }
+
+    public string[]? ChonNhieuTepAnh(string tieuDe, bool nhieuTep = true)
+    {
+        var hop = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = tieuDe,
+            Filter = XuLyAnh.BoLocTep,
+            Multiselect = nhieuTep,
+            CheckFileExists = true,
+        };
+        var chu = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+        var ok = chu is not null ? hop.ShowDialog(chu) : hop.ShowDialog();
+        return ok == true ? hop.FileNames : null;
+    }
+
+    public List<byte[]> LayAnhTuClipboard()
+    {
+        var ds = new List<byte[]>();
+        try
+        {
+            if (Clipboard.ContainsImage() && Clipboard.GetImage() is { } anh)
+            {
+                var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(anh));
+                using var ms = new System.IO.MemoryStream();
+                encoder.Save(ms);
+                ds.Add(ms.ToArray());
+            }
+            else if (Clipboard.ContainsFileDropList())
+            {
+                foreach (var tep in Clipboard.GetFileDropList())
+                {
+                    if (tep is not null && XuLyAnh.KiemTraTep(tep) is null) ds.Add(System.IO.File.ReadAllBytes(tep));
+                }
+            }
+        }
+        catch (Exception)
+        {
+            // Clipboard đang bị chương trình khác giữ hoặc ảnh hỏng: coi như không có ảnh.
+        }
+        return ds;
+    }
+
+    public void MoTep(string duongDan)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(duongDan) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            ThongBao("Không mở được tệp ảnh trên máy này.", "Xem ảnh");
+        }
     }
 
     public void ThongBao(string noiDung, string tieuDe)

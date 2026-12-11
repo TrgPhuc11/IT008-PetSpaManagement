@@ -300,7 +300,7 @@ public class PhieuService : IPhieuService
     {
         var giuLong = QuyTacPhieu.TrangThaiGiuLong;
         return await db.Long.AsNoTracking()
-            .Where(l => l.LoaiLong == loaiLong
+            .Where(l => l.LoaiLong == loaiLong && l.DangSuDung
                         && !db.PhieuDichVu.Any(p => p.MaLong == l.MaLong
                                                     && (giuLong.Contains(p.TrangThai)
                                                         || (p.TrangThai == TrangThaiPhieu.HoanTat && p.GioTra == null))))

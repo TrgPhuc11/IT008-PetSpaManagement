@@ -27,7 +27,12 @@ public sealed record PhieuTheoDoiDto(
     string TtThanhToan,
     DateTime? GioXongDuKien,
     string? LyDoHuy,
-    bool DaBaoTre = false)
+    bool DaBaoTre = false,
+    string? PhuongThuc = null,
+    string? AnhDaiDien = null,
+    int SoAnhNhan = 0,
+    int SoAnhSau = 0,
+    int SoAnhToiThieu = 0)
 {
     public string MaHienThi => QuyTacPhieu.MaHienThi(MaPhieu);
 
@@ -78,10 +83,51 @@ public sealed record PhieuTheoDoiDto(
 
     public bool CoTheDoiLong =>
         TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien || ChoKhachDon;
+
+    /// <summary>Thú cưng đang ở tiệm: đã nhận, đang chăm sóc, hoặc hoàn tất chờ khách đón.</summary>
+    public bool DangOTiem => TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien || ChoKhachDon;
+
+    public bool DaThanhToan => TtThanhToan == TrangThaiThanhToan.DaThanhToan;
+
+    /// <summary>Thanh toán từ khi nhận thú cưng tới trước khi trả (UC16, BR17).</summary>
+    public bool CoTheThanhToan => !DaThanhToan && DangOTiem;
+
+    /// <summary>Trả thú cưng: Hoàn tất chăm sóc, chưa trả và đã thanh toán (BR17).</summary>
+    public bool CoTheTra => ChoKhachDon && DaThanhToan;
+
+    public string ThanhToanHienThi =>
+        DaThanhToan ? (string.IsNullOrEmpty(PhuongThuc) ? TtThanhToan : $"{TtThanhToan} · {PhuongThuc}") : TtThanhToan;
+
+    public string GioTraHienThi => GioTra is null ? "—" : QuyTacPhieu.NgayGio(GioTra.Value);
+
+    public bool DaTra => GioTra is not null;
+
+    /// <summary>Phiếu đã nhận thú cưng trở đi (không tính Đã huỷ / Không đến) thì có ảnh để xem hoặc thêm.</summary>
+    public bool CoAnh => DangOTiem || TrangThai == TrangThaiPhieu.HoanTat || SoAnhNhan + SoAnhSau > 0;
+
+    public bool DuAnhNhan => SoAnhNhan >= SoAnhToiThieu;
+
+    public bool DuAnhSau => SoAnhSau >= SoAnhToiThieu;
+
+    /// <summary>Số ảnh hai loại, ví dụ "Lúc nhận 2/3 · Sau chăm sóc 0/3" (mẫu số là số ảnh tối thiểu).</summary>
+    public string AnhHienThi => !CoAnh
+        ? "—"
+        : SoAnhToiThieu > 0
+            ? $"Lúc nhận {SoAnhNhan}/{SoAnhToiThieu} · Sau chăm sóc {SoAnhSau}/{SoAnhToiThieu}"
+            : $"Lúc nhận {SoAnhNhan} · Sau chăm sóc {SoAnhSau}";
+
+    public string ChuNutAnh => TrangThai switch
+    {
+        TrangThaiPhieu.DaNhanThuCung when !DuAnhNhan => $"Thêm ảnh lúc nhận ({SoAnhNhan}/{SoAnhToiThieu})",
+        TrangThaiPhieu.DangThucHien when !DuAnhSau => $"Thêm ảnh sau chăm sóc ({SoAnhSau}/{SoAnhToiThieu})",
+        _ => "Xem ảnh thú cưng",
+    };
 }
 
 /// <summary>Tình trạng một lồng: Trống hoặc đang giữ thú cưng nào (UC15, BR13).</summary>
-public sealed record LongTinhTrangDto(int MaLong, string TenLong, string LoaiLong, bool Trong, string? ThuCung)
+public sealed record LongTinhTrangDto(
+    int MaLong, string TenLong, string LoaiLong, bool Trong, string? ThuCung,
+    int? MaPhieu = null, DateTime? NgayGioHen = null)
 {
     public string TinhTrang => Trong ? "Trống" : $"Đang dùng · {ThuCung}";
 }

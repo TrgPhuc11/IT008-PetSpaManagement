@@ -124,6 +124,7 @@ public class SpaDbContext : DbContext
             e.Property(x => x.CanNang).HasColumnName("can_nang").HasPrecision(5, 2);
             e.Property(x => x.DaTiemPhong).HasColumnName("da_tiem_phong");
             e.Property(x => x.GhiChu).HasColumnName("ghi_chu").HasMaxLength(255);
+            e.Property(x => x.AnhDaiDien).HasColumnName("anh_dai_dien").HasMaxLength(260);
             e.HasOne(x => x.KhachHang).WithMany(x => x.ThuCung).HasForeignKey(x => x.MaKh);
         });
 
@@ -135,6 +136,7 @@ public class SpaDbContext : DbContext
             e.Property(x => x.TenLong).HasColumnName("ten_long").HasMaxLength(20).IsRequired();
             e.Property(x => x.LoaiLong).HasColumnName("loai_long").HasMaxLength(20).IsRequired();
             e.Property(x => x.GhiChu).HasColumnName("ghi_chu").HasMaxLength(255);
+            e.Property(x => x.DangSuDung).HasColumnName("dang_su_dung");
             e.HasIndex(x => x.TenLong).IsUnique();
         });
 

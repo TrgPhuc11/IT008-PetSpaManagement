@@ -12,6 +12,9 @@ public static class MaCauHinh
     /// <summary>Dời lịch phải trước giờ hẹn ít nhất bấy nhiêu giờ.</summary>
     public const string ThoiHanDoiLich = "THOI_HAN_DOI_LICH";
 
+    /// <summary>Số ảnh tối thiểu mỗi loại: thiếu ảnh lúc nhận thì không bắt đầu chăm sóc, thiếu ảnh sau chăm sóc thì không hoàn tất.</summary>
+    public const string SoAnhToiThieu = "SO_ANH_TOI_THIEU";
+
     /// <summary>Số ảnh tối đa mỗi loại của một phiếu.</summary>
     public const string SoAnhToiDa = "SO_ANH_TOI_DA";
 

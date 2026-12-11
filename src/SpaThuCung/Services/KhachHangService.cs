@@ -160,12 +160,15 @@ public class KhachHangService : IKhachHangService
         try
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
-            var ds = await db.ThuCung.AsNoTracking()
+            var thuMuc = await AnhService.DocThuMucAnhAsync(db);
+            var ds = (await db.ThuCung.AsNoTracking()
                 .Where(t => maKh == null || t.MaKh == maKh)
                 .OrderBy(t => t.KhachHang!.HoTen).ThenBy(t => t.Ten).ThenBy(t => t.MaThuCung)
-                .Select(t => new ThuCungDto(t.MaThuCung, t.MaKh, t.KhachHang!.HoTen, t.KhachHang.Sdt, t.Ten, t.Loai,
-                    t.CanNang, t.DaTiemPhong, t.GhiChu))
-                .ToListAsync();
+                .Select(t => new { T = t, Chu = t.KhachHang!.HoTen, Sdt = t.KhachHang.Sdt })
+                .ToListAsync())
+                .Select(x => new ThuCungDto(x.T.MaThuCung, x.T.MaKh, x.Chu, x.Sdt, x.T.Ten, x.T.Loai,
+                    x.T.CanNang, x.T.DaTiemPhong, x.T.GhiChu, AnhService.DuongDanDayDu(thuMuc, x.T.AnhDaiDien)))
+                .ToList();
             return KetQua<List<ThuCungDto>>.Ok(ds);
         }
         catch (Exception)

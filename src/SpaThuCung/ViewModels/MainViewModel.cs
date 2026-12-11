@@ -24,7 +24,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         var ds = new List<MucMenu>
         {
             new("Trang chủ", LoaiMuc.TrangChu, SymbolRegular.Home24),
-            new("Theo dõi & lịch hẹn", LoaiMuc.TheoDoi, SymbolRegular.ClipboardTaskListLtr24),
+            new("Lịch hẹn", LoaiMuc.TheoDoi, SymbolRegular.ClipboardTaskListLtr24),
             new("Khách hàng", LoaiMuc.KhachHang, SymbolRegular.PersonBoard24),
             new("Thú cưng", LoaiMuc.ThuCung, SymbolRegular.AnimalDog24),
             new("Dịch vụ & bảng giá", LoaiMuc.DichVu, SymbolRegular.Tag24),

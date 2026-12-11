@@ -88,6 +88,7 @@ public partial class App : Application
         sc.AddTransient<ICauHinhService, CauHinhService>();
         sc.AddTransient<IThongKeService, ThongKeService>();
         sc.AddTransient<IKhachHangService, KhachHangService>();
+        sc.AddTransient<IAnhService, AnhService>();
         sc.AddTransient<ISaoLuuService, SaoLuuService>();
         sc.AddTransient<IPhieuService, PhieuService>();
         sc.AddTransient<ITheoDoiService, TheoDoiService>();

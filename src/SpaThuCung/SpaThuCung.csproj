@@ -39,6 +39,8 @@
     <EmbeddedResource Include="..\..\Database\05_TaoBang_PhieuDichVu.sql" LogicalName="SpaThuCung.Sql.05_TaoBang_PhieuDichVu" />
     <EmbeddedResource Include="..\..\Database\06_TaoBang_NhatKy_HinhAnh_Long.sql" LogicalName="SpaThuCung.Sql.06_TaoBang_NhatKy_HinhAnh_Long" />
     <EmbeddedResource Include="..\..\Database\07_Them_HanhDong_HuyPhieu.sql" LogicalName="SpaThuCung.Sql.07_Them_HanhDong_HuyPhieu" />
+    <EmbeddedResource Include="..\..\Database\08_Them_AnhDaiDien_SoAnhToiThieu.sql" LogicalName="SpaThuCung.Sql.08_Them_AnhDaiDien_SoAnhToiThieu" />
+    <EmbeddedResource Include="..\..\Database\09_Them_DangSuDung_Long.sql" LogicalName="SpaThuCung.Sql.09_Them_DangSuDung_Long" />
   </ItemGroup>
 
 </Project>

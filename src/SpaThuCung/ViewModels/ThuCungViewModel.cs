@@ -18,14 +18,18 @@ public partial class ThuCungViewModel : ObservableObject, ICoTaiDuLieu
     private const string TatCaLoai = "Tất cả loài";
 
     private readonly IKhachHangService _khachHang;
+    private readonly IAnhService _anh;
+    private readonly IHopThoaiService _hopThoai;
 
     private List<ThuCungDto> _tatCa = new();
     private int _maDangSua;
     private bool _dangNapBoLoc;
 
-    public ThuCungViewModel(IKhachHangService khachHang)
+    public ThuCungViewModel(IKhachHangService khachHang, IAnhService anh, IHopThoaiService hopThoai)
     {
         _khachHang = khachHang;
+        _anh = anh;
+        _hopThoai = hopThoai;
         _loaiLoc = TatCaLoai;
         _khachLoc = CacKhachLoc[0];
         _formLoai = LoaiThuCung.Cho;
@@ -68,7 +72,33 @@ public partial class ThuCungViewModel : ObservableObject, ICoTaiDuLieu
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(SuaCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DoiAnhDaiDienCommand))]
+    [NotifyCanExecuteChangedFor(nameof(BoAnhDaiDienCommand))]
     private ThuCungDto? _thuCungDuocChon;
+
+    // ---------- Ảnh đại diện (FR15) ----------
+
+    private bool CoChonDeDoiAnh() => ThuCungDuocChon is not null;
+
+    private bool CoAnhDeBo() => ThuCungDuocChon?.CoAnhDaiDien == true;
+
+    [RelayCommand(CanExecute = nameof(CoChonDeDoiAnh))]
+    private async Task DoiAnhDaiDienAsync()
+    {
+        if (ThuCungDuocChon is not { } tc) return;
+        var kq = await AnhDaiDienThuCung.DoiAsync(_anh, _hopThoai, tc);
+        if (kq is not null) HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
+        BoAnhDaiDienCommand.NotifyCanExecuteChanged();
+    }
+
+    [RelayCommand(CanExecute = nameof(CoAnhDeBo))]
+    private async Task BoAnhDaiDienAsync()
+    {
+        if (ThuCungDuocChon is not { } tc) return;
+        var kq = await AnhDaiDienThuCung.BoAsync(_anh, _hopThoai, tc);
+        if (kq is not null) HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
+        BoAnhDaiDienCommand.NotifyCanExecuteChanged();
+    }
 
     [ObservableProperty]
     private string _tomTat = string.Empty;

@@ -21,6 +21,17 @@ public static class QuyTacCauHinh
 
     public const string ThuMucAnhMacDinh = "HinhAnh";
 
+    public const int SoLongToiThieu = 1;
+    public const int SoLongToiDa = 50;
+
+    public static string? KiemTraSoLong(string ten, string? nhap, out int giaTri)
+    {
+        giaTri = 0;
+        if (string.IsNullOrWhiteSpace(nhap)) return $"Nhập số lồng {ten}.";
+        if (!int.TryParse(nhap.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out giaTri)) return "Phải là số nguyên.";
+        return giaTri is < SoLongToiThieu or > SoLongToiDa ? $"Phải từ {SoLongToiThieu} đến {SoLongToiDa} lồng." : null;
+    }
+
     /// <summary>Các thông số dạng số, theo thứ tự hiện trên màn hình. Giá trị mặc định trùng với script 03.</summary>
     public static readonly IReadOnlyList<DinhNghiaThongSo> ThongSoSo = new List<DinhNghiaThongSo>
     {
@@ -30,6 +41,8 @@ public static class QuyTacCauHinh
             "Khách có từ bấy nhiêu lần Không đến thì hệ thống cảnh báo khi đặt lịch."),
         new(MaCauHinh.ThoiHanDoiLich, "Thời hạn dời lịch", "giờ", 12, 0, 168,
             "Dời lịch phải trước giờ hẹn ít nhất bấy nhiêu giờ. Báo trễ và huỷ phiếu không áp dụng."),
+        new(MaCauHinh.SoAnhToiThieu, "Số ảnh tối thiểu mỗi loại", "ảnh", 3, 0, 20,
+            "Phải có ít nhất bấy nhiêu ảnh Lúc nhận mới bắt đầu chăm sóc, và bấy nhiêu ảnh Sau chăm sóc mới hoàn tất. 0 = không bắt buộc."),
         new(MaCauHinh.SoAnhToiDa, "Số ảnh tối đa mỗi loại", "ảnh", 5, 1, 20,
             "Mỗi phiếu có tối đa bấy nhiêu ảnh Lúc nhận và bấy nhiêu ảnh Sau chăm sóc."),
     };
