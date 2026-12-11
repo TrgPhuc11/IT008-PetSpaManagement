@@ -1,4 +1,5 @@
 using System.Windows;
+using Microsoft.Extensions.DependencyInjection;
 using SpaThuCung.ViewModels;
 using SpaThuCung.Views;
 
@@ -6,6 +7,47 @@ namespace SpaThuCung.Services;
 
 public class HopThoaiService : IHopThoaiService
 {
+    private readonly IServiceProvider _sp;
+
+    // Cửa sổ Lập phiếu đang mở (nếu có) và nơi cần báo khi lập xong phiếu.
+    private LapPhieuWindow? _cuaSoLapPhieu;
+    private Action<KetQuaLapPhieu>? _khiLapPhieu;
+
+    public HopThoaiService(IServiceProvider sp)
+    {
+        _sp = sp;
+    }
+
+    public void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap)
+    {
+        _khiLapPhieu = daLap;
+
+        if (_cuaSoLapPhieu is null)
+        {
+            var vm = _sp.GetRequiredService<LapPhieuViewModel>();
+            vm.DaLapPhieu += kq => _khiLapPhieu?.Invoke(kq);
+
+            var cuaSo = new LapPhieuWindow(vm);
+            var chu = Application.Current?.MainWindow;
+            if (chu is not null && chu.IsLoaded) cuaSo.Owner = chu;
+            cuaSo.DatCanhPhai(chu);
+            cuaSo.Closed += (_, _) =>
+            {
+                _cuaSoLapPhieu = null;
+                _khiLapPhieu = null;
+            };
+            _cuaSoLapPhieu = cuaSo;
+            if (gioHen is DateTime g) vm.DatGioHen(g);
+            cuaSo.Show();
+        }
+        else if (gioHen is DateTime g)
+        {
+            _cuaSoLapPhieu.ViewModel.DatGioHen(g);
+        }
+
+        if (_cuaSoLapPhieu.WindowState == WindowState.Minimized) _cuaSoLapPhieu.WindowState = WindowState.Normal;
+        _cuaSoLapPhieu.Activate();
+    }
     public bool XacNhan(string noiDung, string tieuDe)
     {
         var chu = Application.Current?.MainWindow;

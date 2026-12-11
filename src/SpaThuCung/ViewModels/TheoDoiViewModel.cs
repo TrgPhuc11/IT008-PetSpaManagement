@@ -38,7 +38,14 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
             .ToList();
         _trangThaiLoc = CacTrangThai[0];
         _ngayTrongTuan = DateTime.Today;
+        _tabChon = TabLichHen; // vào màn này thì hiện lịch hẹn trước
     }
+
+    public const int TabTaiTiem = 0;
+    public const int TabLichHen = 1;
+
+    // Giờ mở cửa của khung lịch đang vẽ, để đổi vị trí bấm trên lịch ra giờ.
+    private TimeSpan _gioMo = TimeSpan.FromHours(8);
 
     public IReadOnlyList<LuaChonTrangThaiPhieu> CacTrangThai { get; }
 
@@ -141,7 +148,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 
     // ---------- Tab ----------
 
-    /// <summary>Tab đang mở: 0 = Thú cưng tại tiệm, 1 = Lịch hẹn. Đổi tab thì bỏ chọn phiếu.</summary>
+    /// <summary>Tab đang mở: 0 = Thú cưng tại tiệm, 1 = Lịch hẹn (mặc định). Đổi tab thì bỏ chọn phiếu.</summary>
     [ObservableProperty]
     private int _tabChon;
 
@@ -158,6 +165,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyCanExecuteChangedFor(nameof(PhanCongGroomerCommand))]
     [NotifyCanExecuteChangedFor(nameof(DoiLichCommand))]
     [NotifyCanExecuteChangedFor(nameof(BaoTreCommand))]
+    [NotifyCanExecuteChangedFor(nameof(XoaPhieuCommand))]
     [NotifyPropertyChangedFor(nameof(GhiChuThaoTac))]
     private PhieuTheoDoiDto? _phieuChon;
 
@@ -242,6 +250,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     /// <summary>Dựng 7 cột ngày và các khối phiếu: vị trí theo giờ hẹn, phiếu trùng giờ xếp cạnh nhau (mỗi phiếu một làn).</summary>
     private void DungLich(LichTuanDto tuan)
     {
+        _gioMo = tuan.GioMo;
         var soGio = Math.Max(1, (int)(tuan.GioDong - tuan.GioMo).TotalHours);
         SoGio = soGio;
         NhanGio.Clear();
@@ -494,6 +503,56 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         var moi = vm.GioHenMoiSauKhiLuu ?? phieu.NgayGioHen;
         if (QuyTacPhieu.DauTuan(moi) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = moi;
         else await TaiLichAsync();
+    }
+
+    // ---------- Lập phiếu (cửa sổ phụ) ----------
+
+    /// <summary>Mở cửa sổ Lập phiếu bên cạnh lịch; lập xong thì lịch tự tải lại và chọn phiếu mới.</summary>
+    [RelayCommand]
+    private void MoLapPhieu() => _hopThoai.MoCuaSoLapPhieu(null, KhiDaLapPhieu);
+
+    /// <summary>
+    /// Bấm đúp vào chỗ trống của một cột ngày: mở cửa sổ Lập phiếu chọn sẵn ngày đó và mốc giờ tại chỗ bấm
+    /// (phút tính từ giờ mở cửa, làm tròn xuống mốc 15 phút).
+    /// </summary>
+    public void LapPhieuTaiO(DateTime ngay, double phutTuGioMo)
+    {
+        var phut = Math.Max(0, (int)phutTuGioMo / QuyTacPhieu.BuocGioHen * QuyTacPhieu.BuocGioHen);
+        _hopThoai.MoCuaSoLapPhieu(ngay.Date + _gioMo + TimeSpan.FromMinutes(phut), KhiDaLapPhieu);
+    }
+
+    private async void KhiDaLapPhieu(KetQuaLapPhieu kq)
+    {
+        HienThongBao($"Đã lập phiếu {QuyTacPhieu.MaHienThi(kq.MaPhieu)} lúc {QuyTacPhieu.NgayGio(kq.NgayGioHen)}.", LoaiThongBao.ThanhCong);
+        _maCanChon = kq.MaPhieu;
+        TabChon = TabLichHen;
+        await TaiDangOTiemAsync();
+        if (QuyTacPhieu.DauTuan(kq.NgayGioHen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = kq.NgayGioHen;
+        else await TaiLichAsync();
+    }
+
+    // ---------- Xoá phiếu ----------
+
+    private bool CoTheXoa() => PhieuChon?.CoTheXoa == true;
+
+    /// <summary>
+    /// Xoá hẳn phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán: dọn dữ liệu thử hoặc phiếu khách
+    /// không đến. Hỏi xác nhận trước vì không hoàn tác được.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CoTheXoa))]
+    private async Task XoaPhieuAsync()
+    {
+        var phieu = PhieuChon;
+        if (phieu is null) return;
+        if (!_hopThoai.XacNhan(
+                $"Xoá hẳn phiếu {phieu.MaHienThi} của {phieu.TenThuCung} ({phieu.TenKhach}), hẹn {phieu.GioHenHienThi}?"
+                + Environment.NewLine + "Phiếu, dịch vụ và nhật ký của phiếu sẽ bị xoá, không khôi phục được.",
+                "Xoá phiếu"))
+            return;
+
+        var kq = await _service.XoaPhieuAsync(phieu.MaPhieu);
+        HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
+        if (kq.ThanhCong) await TaiLaiAsync();
     }
 
     private async Task ChayAsync(Task<KetQua> viec)

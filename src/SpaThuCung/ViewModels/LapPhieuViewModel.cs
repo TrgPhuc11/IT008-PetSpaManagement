@@ -56,6 +56,32 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     public IReadOnlyList<string> CacLoai { get; } = LoaiThuCung.TatCa;
 
+    /// <summary>Báo cho nơi mở form (cửa sổ Lập phiếu từ Lịch hẹn) biết vừa lập xong một phiếu, để tải lại lịch.</summary>
+    public event Action<KetQuaLapPhieu>? DaLapPhieu;
+
+    // Giờ hẹn được yêu cầu chọn sẵn (bấm đúp ô trống trên lịch); áp dụng sau khi tải xong mốc giờ.
+    private DateTime? _gioHenYeuCau;
+
+    /// <summary>
+    /// Chọn sẵn Đặt lịch với ngày và mốc giờ gần nhất không trước giờ đã cho (mở từ ô trống trên lịch hẹn).
+    /// Gọi trước khi tải dữ liệu thì để dành, tải xong mới áp dụng.
+    /// </summary>
+    public void DatGioHen(DateTime gio)
+    {
+        _gioHenYeuCau = gio;
+        if (CacMocGio.Count > 0) ApDungGioHenYeuCau();
+    }
+
+    private void ApDungGioHenYeuCau()
+    {
+        if (_gioHenYeuCau is not DateTime gio) return;
+        _gioHenYeuCau = null;
+
+        LaDatLich = true;
+        NgayHen = gio.Date;
+        GioHenChon = CacMocGio.FirstOrDefault(x => x.Gio >= gio.TimeOfDay) ?? CacMocGio.LastOrDefault();
+    }
+
     // ---------- Hộp thông báo chung ----------
 
     [ObservableProperty]
@@ -266,6 +292,13 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     public bool CoLoiThuCung => !string.IsNullOrEmpty(LoiThuCung);
 
+    /// <summary>Nhắc thú cưng đang có phiếu khác (không chặn): mỗi ngày chỉ một phiếu, ngày khác vẫn lập được (BR06).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CoGhiChuThuCung))]
+    private string _ghiChuThuCung = string.Empty;
+
+    public bool CoGhiChuThuCung => !string.IsNullOrEmpty(GhiChuThuCung);
+
     /// <summary>Cân nặng lúc lập phiếu (mặc định lấy từ hồ sơ, sửa được nếu vừa cân lại).</summary>
     [ObservableProperty]
     private string _canNang = string.Empty;
@@ -273,6 +306,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     partial void OnThuCungChonChanged(ThuCungDto? value)
     {
         LoiThuCung = string.Empty;
+        GhiChuThuCung = string.Empty;
         // Dịch vụ luôn hiện sẵn; đổi thú cưng thì giá cũ bị xoá cho đến khi tra lại (giữ dịch vụ đã chọn).
         NapDichVuChuaCoThuCung();
         if (value is null)
@@ -322,7 +356,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
         if (!kq.ThanhCong) LoiThuCung = kq.ThongBao;
         else if (kq.DuLieu is not null)
-            LoiThuCung = $"{tc.Ten} {kq.DuLieu}, không lập thêm phiếu. Mở phiếu đó để sửa hoặc nhận thú cưng.";
+            GhiChuThuCung = $"{tc.Ten} {kq.DuLieu}. Vẫn lập thêm phiếu được cho ngày khác (mỗi ngày một phiếu).";
     }
 
     // Thêm thú cưng nhanh (UC10 bước 2).
@@ -672,7 +706,8 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         else HienThongBao(kqDv.ThongBao, LoaiThongBao.Loi);
 
         if (!await TaiKhachAsync()) return;
-        ChonMocGioMacDinh();
+        if (_gioHenYeuCau is not null) ApDungGioHenYeuCau();
+        else ChonMocGioMacDinh();
         await TaiCaVaLongAsync();
     }
 
@@ -785,6 +820,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
             var r = kq.DuLieu!;
             var thongBao = $"{kq.ThongBao} Tổng {QuyTacDichVu.TienHienThi(r.TongTien)} đ, {r.TongThoiGian} phút.";
             var coCo = CoCanhBaoKhach;
+            DaLapPhieu?.Invoke(r);
             await LamLaiAsync();
             HienThongBao(thongBao, coCo ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
         }

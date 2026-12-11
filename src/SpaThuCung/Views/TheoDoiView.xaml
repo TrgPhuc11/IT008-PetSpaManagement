@@ -265,6 +265,10 @@
                                        VerticalAlignment="Center" Margin="12,0,0,0" />
                             <ui:Button DockPanel.Dock="Right" Content="Tải lại" Style="{StaticResource NutPhu}" Margin="12,0,0,0"
                                        Command="{Binding TaiLaiCommand}" />
+                            <ui:Button DockPanel.Dock="Right" Content="Lập phiếu" Style="{StaticResource NutChinh}" Margin="12,0,0,0"
+                                       Icon="{ui:SymbolIcon DocumentAdd24}"
+                                       ToolTip="Mở cửa sổ Lập phiếu bên cạnh lịch. Bấm đúp vào ô trống trên lịch để lập phiếu đúng ngày giờ đó."
+                                       Command="{Binding MoLapPhieuCommand}" />
                             <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
                                 <ui:Button Content="◀" Style="{StaticResource NutPhu}" Width="40"
                                            AutomationProperties.Name="Tuần trước" Command="{Binding TuanTruocCommand}" />
@@ -381,7 +385,9 @@
                                         </ItemsControl.ItemsPanel>
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="1,0,0,0">
+                                                <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="1,0,0,0"
+                                                        Background="Transparent"
+                                                        MouseLeftButtonDown="CotNgay_MouseLeftButtonDown">
                                                     <ItemsControl ItemsSource="{Binding Khoi}">
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate>
@@ -475,7 +481,7 @@
                                     </StackPanel.Style>
                                     <TextBlock Text="Chi tiết phiếu" Style="{StaticResource TieuDeThe}" />
                                     <TextBlock Style="{StaticResource ChuPhu}"
-                                               Text="Bấm vào một khối trên lịch để xem chi tiết. Từ đây nhận thú cưng khi khách đến, báo trễ hoặc dời sang giờ khác." />
+                                               Text="Bấm vào một khối trên lịch để xem chi tiết. Từ đây nhận thú cưng khi khách đến, báo trễ hoặc dời sang giờ khác. Bấm đúp vào ô trống trên lịch để lập phiếu đúng ngày giờ đó." />
                                     <TextBlock Text="Màu theo trạng thái" FontSize="12" FontWeight="SemiBold" Margin="0,16,0,6"
                                                Foreground="{StaticResource MauChuPhu}" />
                                     <StackPanel Orientation="Horizontal" Margin="0,2">
@@ -551,6 +557,11 @@
                                                    Margin="0,0,0,8" Command="{Binding BaoTreCommand}" />
                                         <ui:Button Content="Phân công Groomer" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
                                                    Margin="0,0,0,8" Command="{Binding PhanCongGroomerCommand}" />
+                                        <ui:Button Content="Xoá phiếu" Style="{StaticResource NutPhu}" HorizontalAlignment="Stretch"
+                                                   Margin="0,0,0,8" Foreground="{StaticResource MauLoiChu}"
+                                                   Icon="{ui:SymbolIcon Delete24}"
+                                                   ToolTip="Chỉ xoá phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán."
+                                                   Command="{Binding XoaPhieuCommand}" />
                                         <TextBlock Text="{Binding GhiChuThaoTac}" Style="{StaticResource ChuPhu}" FontSize="12" />
                                     </StackPanel>
                                 </StackPanel>

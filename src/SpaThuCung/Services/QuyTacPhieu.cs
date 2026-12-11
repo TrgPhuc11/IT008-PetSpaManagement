@@ -34,6 +34,14 @@ public static class QuyTacPhieu
         TrangThaiPhieu.DaNhanThuCung, TrangThaiPhieu.DangThucHien,
     };
 
+    /// <summary>
+    /// Xoá hẳn phiếu được khi thú cưng chưa từng được nhận (Đã đặt lịch, Đã huỷ, Không đến) và phiếu chưa thanh toán.
+    /// Phiếu đã nhận thú cưng gắn với lồng, giờ nhận, ảnh, thanh toán nên phải đi hết quy trình.
+    /// </summary>
+    public static bool CoTheXoa(string trangThai, string ttThanhToan) =>
+        trangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen
+        && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan;
+
     /// <summary>Phiếu không tính vào thời lượng của Groomer (BR11).</summary>
     public static bool KhongTinhThoiLuong(string trangThai) =>
         trangThai is TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen;
