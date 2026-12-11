@@ -38,6 +38,18 @@ public interface ITheoDoiService
     /// </summary>
     Task<KetQua> BaoTreAsync(int maPhieu, int phutTre);
 
+    /// <summary>
+    /// Huỷ phiếu (BR12): Đã đặt lịch, hoặc Đã nhận thú cưng chưa thanh toán, bắt buộc lý do. Chuyển sang Đã huỷ (trạng thái cuối),
+    /// trả lồng đang giữ, không tính Không đến, không phạt. Ghi nhật ký.
+    /// </summary>
+    Task<KetQua> HuyPhieuAsync(int maPhieu, string lyDo);
+
+    /// <summary>
+    /// Xoá hẳn một phiếu (kèm chi tiết, nhật ký, ảnh) để dọn dữ liệu thử hoặc phiếu khách không đến. Chỉ phiếu chưa nhận thú cưng
+    /// (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán; phiếu đã nhận thú cưng có lồng, giờ nhận, thanh toán nên không xoá.
+    /// </summary>
+    Task<KetQua> XoaPhieuAsync(int maPhieu);
+
     /// <summary>Mọi lồng kèm tình trạng Trống / Đang dùng (BR13).</summary>
     Task<KetQua<List<LongTinhTrangDto>>> LayTinhTrangLongAsync();
 

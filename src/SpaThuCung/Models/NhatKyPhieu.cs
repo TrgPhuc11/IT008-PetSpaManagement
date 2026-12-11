@@ -34,12 +34,13 @@ public static class HanhDongNhatKy
     public const string DoiLong = "Đổi lồng";
     public const string TraThuCung = "Trả thú cưng";
     public const string KhongDen = "Không đến";
+    public const string HuyPhieu = "Huỷ phiếu";
     public const string ThemAnh = "Thêm ảnh";
     public const string XoaAnh = "Xoá ảnh";
 
     public static readonly IReadOnlyList<string> TatCa = new[]
     {
         DoiDichVu, DoiGioHen, DoiDoKhachBaoTre, DoiGroomer, SuaCanNang, NhapTayGia,
-        NhanThuCung, DoiLong, TraThuCung, KhongDen, ThemAnh, XoaAnh,
+        NhanThuCung, DoiLong, TraThuCung, KhongDen, HuyPhieu, ThemAnh, XoaAnh,
     };
 }

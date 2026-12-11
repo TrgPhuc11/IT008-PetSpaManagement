@@ -70,6 +70,12 @@ public sealed record PhieuTheoDoiDto(
     /// <summary>Phân công (hoặc đổi) Groomer trước khi bắt đầu chăm sóc (UC13).</summary>
     public bool CoThePhanCong => TrangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaNhanThuCung;
 
+    /// <summary>Xoá phiếu: chỉ phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán.</summary>
+    public bool CoTheXoa => QuyTacPhieu.CoTheXoa(TrangThai, TtThanhToan);
+
+    /// <summary>Huỷ phiếu: Đã đặt lịch, hoặc Đã nhận thú cưng chưa thanh toán.</summary>
+    public bool CoTheHuy => QuyTacPhieu.CoTheHuy(TrangThai, TtThanhToan);
+
     public bool CoTheDoiLong =>
         TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien || ChoKhachDon;
 }

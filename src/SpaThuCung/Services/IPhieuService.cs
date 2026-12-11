@@ -15,7 +15,7 @@ public interface IPhieuService
     /// <summary>Các lồng đang trống của một loại (Đặt lịch hoặc Walk-in), sắp theo tên (BR13).</summary>
     Task<KetQua<List<LongTrongDto>>> LayLongTrongAsync(string loaiLong);
 
-    /// <summary>Mô tả phiếu đang hoạt động của thú cưng (BR06); DuLieu = null nếu không có.</summary>
+    /// <summary>Mô tả các phiếu đang hoạt động của thú cưng để nhắc (không chặn lập phiếu ngày khác, BR06); DuLieu = null nếu không có.</summary>
     Task<KetQua<string?>> TimPhieuDangHoatDongAsync(int maThuCung);
 
     /// <summary>

@@ -570,6 +570,13 @@ public class TheoDoiService : ITheoDoiService
             var loiDong = await KiemTraGioXongAsync(db, moi, p.TongThoiGian);
             if (loiDong is not null) return KetQua.Loi(loiDong);
 
+            // BR06: dời sang ngày thú cưng đã có phiếu khác thì không được.
+            if (moi.Date != p.NgayGioHen.Date)
+            {
+                var trungNgay = await PhieuService.KiemTraTrungNgayAsync(db, p.MaThuCung, moi, p.MaPhieu);
+                if (trungNgay is not null) return KetQua.Loi($"{p.ThuCung!.Ten} {trungNgay}");
+            }
+
             var (ca, loiCa) = await PhieuService.DocCaVaGroomerAsync(db, moi);
             if (ca is null) return KetQua.Loi(loiCa!);
 
@@ -584,6 +591,102 @@ public class TheoDoiService : ITheoDoiService
 
             var tb = $"Đã dời lịch {p.ThuCung!.Ten} ({QuyTacPhieu.MaHienThi(p.MaPhieu)}) sang {QuyTacPhieu.NgayGio(moi)}.";
             return KetQua.Ok(tb + ghiChuGroomer);
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (InvalidOperationException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> HuyPhieuAsync(int maPhieu, string lyDo)
+    {
+        var nv = _phien.NhanVienHienTai;
+        if (!_phien.DaDangNhap || nv is null) return KetQua.Loi(LoiChuaDangNhap);
+        var loiLyDo = QuyTacPhieu.KiemTraLyDoHuy(lyDo);
+        if (loiLyDo is not null) return KetQua.Loi(loiLyDo);
+        lyDo = lyDo.Trim();
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung).Include(x => x.Long)
+                .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+            if (!QuyTacPhieu.CoTheHuy(p.TrangThai, p.TtThanhToan))
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\" ({p.TtThanhToan}). Chỉ huỷ phiếu Đã đặt lịch, "
+                                  + "hoặc Đã nhận thú cưng mà chưa thanh toán.");
+
+            var bayGio = QuyTacPhieu.CatGiay(DateTime.Now);
+            var cu = p.TrangThai;
+            var tenLong = p.Long?.TenLong;
+            p.TrangThai = TrangThaiPhieu.DaHuy;
+            p.LyDoHuy = lyDo;
+            // Trạng thái Đã huỷ không còn giữ lồng nên lồng tự trống lại (BR13).
+            p.NhatKy.Add(TaoNhatKy(nv.MaNv, bayGio, HanhDongNhatKy.HuyPhieu,
+                $"{cu} → {TrangThaiPhieu.DaHuy}. Lý do: {lyDo}" + (tenLong is null ? string.Empty : $" (trả lồng {tenLong})")));
+            await db.SaveChangesAsync();
+            await gd.CommitAsync();
+
+            return KetQua.Ok($"Đã huỷ phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} của {p.ThuCung!.Ten}"
+                             + (tenLong is null ? "." : $", lồng {tenLong} đã trống."));
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (InvalidOperationException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> XoaPhieuAsync(int maPhieu)
+    {
+        if (!_phien.DaDangNhap || _phien.NhanVienHienTai is null) return KetQua.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+
+            var p = await db.PhieuDichVu
+                .Include(x => x.ThuCung)
+                .Include(x => x.ChiTiet)
+                .Include(x => x.NhatKy)
+                .Include(x => x.HinhAnh)
+                .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
+            if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
+            if (!QuyTacPhieu.CoTheXoa(p.TrangThai, p.TtThanhToan))
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\" ({p.TtThanhToan}). Chỉ xoá phiếu chưa nhận thú cưng "
+                                  + "(Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán.");
+
+            var ma = QuyTacPhieu.MaHienThi(p.MaPhieu);
+            var ten = p.ThuCung?.Ten ?? "thú cưng";
+            var hen = QuyTacPhieu.NgayGio(p.NgayGioHen);
+
+            // Xoá bảng con trước (không phụ thuộc ON DELETE CASCADE của CSDL).
+            db.HinhAnhPhieu.RemoveRange(p.HinhAnh);
+            db.NhatKyPhieu.RemoveRange(p.NhatKy);
+            db.ChiTietPhieu.RemoveRange(p.ChiTiet);
+            db.PhieuDichVu.Remove(p);
+            await db.SaveChangesAsync();
+            await gd.CommitAsync();
+
+            return KetQua.Ok($"Đã xoá phiếu {ma} của {ten} (hẹn {hen}).");
         }
         catch (DbUpdateException)
         {

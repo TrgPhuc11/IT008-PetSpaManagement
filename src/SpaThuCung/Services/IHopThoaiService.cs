@@ -12,6 +12,12 @@ public interface IHopThoaiService
     /// </summary>
     bool? MoHopThoai(object viewModel);
 
+    /// <summary>
+    /// Mở cửa sổ phụ Lập phiếu (không chặn cửa sổ chính, chỉ một cửa sổ; đã mở thì đưa lên trước). gioHen khác null thì chọn sẵn
+    /// Đặt lịch ngày giờ đó. daLap được gọi mỗi lần lập xong một phiếu (lần mở sau thay thế daLap cũ).
+    /// </summary>
+    void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap);
+
     /// <summary>Hộp thoại chọn thư mục; null nếu người dùng huỷ.</summary>
     string? ChonThuMuc(string tieuDe, string? thuMucBanDau);
 

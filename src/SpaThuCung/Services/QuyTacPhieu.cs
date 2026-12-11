@@ -34,6 +34,30 @@ public static class QuyTacPhieu
         TrangThaiPhieu.DaNhanThuCung, TrangThaiPhieu.DangThucHien,
     };
 
+    /// <summary>
+    /// Xoá hẳn phiếu được khi thú cưng chưa từng được nhận (Đã đặt lịch, Đã huỷ, Không đến) và phiếu chưa thanh toán.
+    /// Phiếu đã nhận thú cưng gắn với lồng, giờ nhận, ảnh, thanh toán nên phải đi hết quy trình.
+    /// </summary>
+    public static bool CoTheXoa(string trangThai, string ttThanhToan) =>
+        trangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen
+        && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan;
+
+    /// <summary>Lý do huỷ tối đa 255 ký tự (cột ly_do_huy); null nếu hợp lệ.</summary>
+    public static string? KiemTraLyDoHuy(string? lyDo)
+    {
+        if (string.IsNullOrWhiteSpace(lyDo)) return "Nhập lý do huỷ phiếu.";
+        if (lyDo.Trim().Length > 255) return "Lý do huỷ tối đa 255 ký tự.";
+        return null;
+    }
+
+    /// <summary>
+    /// Huỷ phiếu được khi phiếu Đã đặt lịch, hoặc Đã nhận thú cưng mà chưa thanh toán (khách đổi ý, thú không làm được).
+    /// Phiếu Đang thực hiện, Hoàn tất và phiếu đã thanh toán không huỷ.
+    /// </summary>
+    public static bool CoTheHuy(string trangThai, string ttThanhToan) =>
+        trangThai == TrangThaiPhieu.DaDatLich
+        || (trangThai == TrangThaiPhieu.DaNhanThuCung && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan);
+
     /// <summary>Phiếu không tính vào thời lượng của Groomer (BR11).</summary>
     public static bool KhongTinhThoiLuong(string trangThai) =>
         trangThai is TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen;

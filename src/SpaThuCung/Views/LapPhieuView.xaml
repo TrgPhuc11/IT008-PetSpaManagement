@@ -279,6 +279,11 @@
                                 <TextBlock Text="{Binding LoiThuCung}" Style="{StaticResource ChuLoi}" />
                             </Border>
 
+                            <Border Style="{StaticResource KhungCanhBao}"
+                                    Visibility="{Binding CoGhiChuThuCung, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="{Binding GhiChuThuCung}" Style="{StaticResource ChuCanhBao}" />
+                            </Border>
+
                             <!-- Thêm thú cưng nhanh -->
                             <Border Style="{StaticResource KhungNhapNhanh}"
                                     Visibility="{Binding DangThemThuCung, Converter={StaticResource BoolToVis}}">

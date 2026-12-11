@@ -108,15 +108,16 @@ public class PhieuService : IPhieuService
             await using var db = await _dbFactory.CreateDbContextAsync();
             await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-            // BR04, BR06: thú cưng có chủ, đã xác nhận tiêm phòng, không có phiếu đang hoạt động.
+            // BR04, BR06: thú cưng có chủ, đã xác nhận tiêm phòng, không trùng ngày với phiếu đang hoạt động khác.
             // Theo dõi thay đổi: cân nặng lúc lập là cân nặng thực tế nên cập nhật luôn vào hồ sơ thú cưng.
             var tc = await db.ThuCung.FirstOrDefaultAsync(x => x.MaThuCung == phieu.MaThuCung);
             if (tc is null) return KetQua<KetQuaLapPhieu>.Loi("Không tìm thấy thú cưng, hãy tải lại.");
             if (!tc.DaTiemPhong)
                 return KetQua<KetQuaLapPhieu>.Loi($"{tc.Ten} chưa được xác nhận tiêm phòng nên chưa lập phiếu được.");
 
-            var dangCo = await MoTaPhieuDangHoatDongAsync(db, tc.MaThuCung);
-            if (dangCo is not null) return KetQua<KetQuaLapPhieu>.Loi($"{tc.Ten} {dangCo}, không lập thêm phiếu.");
+            // BR06 (sửa 2026-12-11): một thú cưng được có nhiều phiếu đặt trước, nhưng mỗi ngày chỉ một phiếu đang hoạt động.
+            var trungNgay = await KiemTraTrungNgayAsync(db, tc.MaThuCung, gioHen, null);
+            if (trungNgay is not null) return KetQua<KetQuaLapPhieu>.Loi($"{tc.Ten} {trungNgay}");
 
             // BR09, BR10: giờ hẹn thuộc một ca, ca có Groomer, Groomer được chọn có lịch đúng ngày, đúng ca.
             var (caGroomer, loiCa) = await DocCaVaGroomerAsync(db, gioHen);
@@ -308,19 +309,60 @@ public class PhieuService : IPhieuService
             .ToListAsync();
     }
 
-    /// <summary>Ví dụ "đang có phiếu PDV0012 (Đã đặt lịch, hẹn 09:00 12/11/2026)"; null nếu không có phiếu đang hoạt động.</summary>
-    private static async Task<string?> MoTaPhieuDangHoatDongAsync(SpaDbContext db, int maThuCung)
+    /// <summary>
+    /// Phiếu đang hoạt động của thú cưng: Đã đặt lịch, Đã nhận thú cưng, Đang thực hiện chăm sóc, hoặc Hoàn tất mà chưa trả thú cưng.
+    /// </summary>
+    private static IQueryable<PhieuDichVu> PhieuDangHoatDong(SpaDbContext db, int maThuCung)
     {
         var dangHoatDong = QuyTacPhieu.TrangThaiDangHoatDong;
-        var p = await db.PhieuDichVu.AsNoTracking()
+        return db.PhieuDichVu.AsNoTracking()
             .Where(x => x.MaThuCung == maThuCung
-                        && (dangHoatDong.Contains(x.TrangThai) || (x.TrangThai == TrangThaiPhieu.HoanTat && x.GioTra == null)))
+                        && (dangHoatDong.Contains(x.TrangThai) || (x.TrangThai == TrangThaiPhieu.HoanTat && x.GioTra == null)));
+    }
+
+    private static string MoTaPhieu(int maPhieu, string trangThai, DateTime ngayGioHen)
+    {
+        var tt = trangThai == TrangThaiPhieu.HoanTat ? "Hoàn tất, chờ khách đón" : trangThai;
+        return $"{QuyTacPhieu.MaHienThi(maPhieu)} ({tt}, hẹn {QuyTacPhieu.NgayGio(ngayGioHen)})";
+    }
+
+    /// <summary>
+    /// Ví dụ "đang có phiếu PDV0012 (Đã đặt lịch, hẹn 09:00 12/11/2026), PDV0015 (...)"; null nếu không có phiếu đang hoạt động.
+    /// Chỉ để nhắc, không chặn lập phiếu ngày khác.
+    /// </summary>
+    private static async Task<string?> MoTaPhieuDangHoatDongAsync(SpaDbContext db, int maThuCung)
+    {
+        var ds = await PhieuDangHoatDong(db, maThuCung)
             .OrderBy(x => x.NgayGioHen)
             .Select(x => new { x.MaPhieu, x.TrangThai, x.NgayGioHen })
-            .FirstOrDefaultAsync();
-        if (p is null) return null;
+            .Take(4)
+            .ToListAsync();
+        if (ds.Count == 0) return null;
 
-        var trangThai = p.TrangThai == TrangThaiPhieu.HoanTat ? "Hoàn tất, chờ khách đón" : p.TrangThai;
-        return $"đang có phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} ({trangThai}, hẹn {QuyTacPhieu.NgayGio(p.NgayGioHen)})";
+        var moTa = string.Join(", ", ds.Take(3).Select(p => MoTaPhieu(p.MaPhieu, p.TrangThai, p.NgayGioHen)));
+        return $"đang có phiếu {moTa}" + (ds.Count > 3 ? " và phiếu khác" : string.Empty);
+    }
+
+    /// <summary>
+    /// BR06: mỗi thú cưng mỗi ngày chỉ một phiếu đang hoạt động. Trùng khi có phiếu đang hoạt động khác cùng ngày hẹn,
+    /// hoặc thú cưng đang ở tiệm (đã nhận, đang làm, chờ đón) mà phiếu mới hẹn hôm nay. Trả về lời báo lỗi, null nếu không trùng.
+    /// </summary>
+    internal static async Task<string?> KiemTraTrungNgayAsync(SpaDbContext db, int maThuCung, DateTime gioHen, int? boQuaMaPhieu)
+    {
+        var ngay = gioHen.Date;
+        var homNay = DateTime.Today;
+        var ds = await PhieuDangHoatDong(db, maThuCung)
+            .Where(x => boQuaMaPhieu == null || x.MaPhieu != boQuaMaPhieu)
+            .Select(x => new { x.MaPhieu, x.TrangThai, x.NgayGioHen })
+            .ToListAsync();
+
+        var trung = ds.Where(p => p.NgayGioHen.Date == ngay
+                                  || (p.TrangThai != TrangThaiPhieu.DaDatLich && ngay == homNay))
+            .OrderBy(p => p.NgayGioHen)
+            .FirstOrDefault();
+        if (trung is null) return null;
+
+        return $"đã có phiếu {MoTaPhieu(trung.MaPhieu, trung.TrangThai, trung.NgayGioHen)} trong ngày {ngay:dd/MM/yyyy}. "
+               + "Mỗi thú cưng mỗi ngày chỉ một phiếu: gộp dịch vụ vào phiếu đó hoặc chọn ngày khác.";
     }
 }
