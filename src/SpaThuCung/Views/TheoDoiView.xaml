@@ -525,6 +525,8 @@
                                                    Command="{Binding TraThuCungCommand}" />
                                         <ui:Button Content="{Binding PhieuChon.ChuNutAnh}" Style="{StaticResource NutPhuChiTiet}" Icon="{ui:SymbolIcon Image24}"
                                                    Command="{Binding MoAnhCommand}" />
+                                        <ui:Button Content="Sửa dịch vụ, cân nặng" Style="{StaticResource NutPhuChiTiet}"
+                                                   Command="{Binding SuaPhieuCommand}" />
                                         <ui:Button Content="Phân công Groomer" Style="{StaticResource NutPhuChiTiet}"
                                                    Command="{Binding PhanCongGroomerCommand}" />
                                         <ui:Button Content="Đổi lồng" Style="{StaticResource NutPhuChiTiet}"

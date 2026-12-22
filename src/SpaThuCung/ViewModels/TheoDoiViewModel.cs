@@ -181,6 +181,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyCanExecuteChangedFor(nameof(BaoTreCommand))]
     [NotifyCanExecuteChangedFor(nameof(XoaPhieuCommand))]
     [NotifyCanExecuteChangedFor(nameof(HuyPhieuCommand))]
+    [NotifyCanExecuteChangedFor(nameof(SuaPhieuCommand))]
     [NotifyCanExecuteChangedFor(nameof(ThanhToanCommand))]
     [NotifyCanExecuteChangedFor(nameof(TraThuCungCommand))]
     [NotifyCanExecuteChangedFor(nameof(MoAnhCommand))]
@@ -624,6 +625,37 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         var kq = await _phieu.XoaNhapAsync(nhap.MaNhap);
         HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
         await TaiNhapAsync();
+    }
+
+    /// <summary>Hệ thống vừa tự chuyển Không đến một số phiếu: báo và tải lại lịch.</summary>
+    public async Task SauKhiKhongDenAsync(string cacPhieu)
+    {
+        HienThongBao($"Quá giờ hẹn, đã chuyển sang Không đến: {cacPhieu}.", LoaiThongBao.CanhBao);
+        await TaiDuLieuAsync();
+    }
+
+    // ---------- Sửa phiếu ----------
+
+    private bool CoTheSua() => PhieuChon?.CoTheSua == true;
+
+    /// <summary>Đổi dịch vụ, cân nặng (UC11). Giờ hẹn và Groomer đổi bằng Dời lịch, Phân công Groomer.</summary>
+    [RelayCommand(CanExecute = nameof(CoTheSua))]
+    private async Task SuaPhieuAsync()
+    {
+        var phieu = PhieuChon;
+        if (phieu is null) return;
+
+        var tt = await _service.LayThongTinSuaAsync(phieu.MaPhieu, null);
+        if (!tt.ThanhCong)
+        {
+            HienThongBao(tt.ThongBao, LoaiThongBao.Loi);
+            return;
+        }
+
+        var vm = new SuaPhieuViewModel(_service, phieu, tt.DuLieu!);
+        if (_hopThoai.MoHopThoai(vm) != true) return;
+        HienThongBao(vm.KetQuaThongBao, vm.KetQuaThongBao.Contains("Lưu ý:") ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
+        await TaiDuLieuAsync();
     }
 
     // ---------- Huỷ phiếu ----------

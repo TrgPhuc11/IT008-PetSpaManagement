@@ -58,6 +58,10 @@ public static class QuyTacPhieu
         trangThai == TrangThaiPhieu.DaDatLich
         || (trangThai == TrangThaiPhieu.DaNhanThuCung && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan);
 
+    /// <summary>Đổi dịch vụ, cân nặng được khi chưa bắt đầu chăm sóc và chưa thanh toán (UC11, BR15).</summary>
+    public static bool CoTheSua(string trangThai, string ttThanhToan) =>
+        trangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaNhanThuCung && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan;
+
     /// <summary>Phiếu không tính vào thời lượng của Groomer (BR11).</summary>
     public static bool KhongTinhThoiLuong(string trangThai) =>
         trangThai is TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen;

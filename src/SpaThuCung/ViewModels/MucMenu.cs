@@ -8,6 +8,7 @@ public enum LoaiMuc
     TheoDoi,
     KhachHang,
     ThuCung,
+    LichSu,
     DichVu,
     NhanVien,
     LichLamViec,

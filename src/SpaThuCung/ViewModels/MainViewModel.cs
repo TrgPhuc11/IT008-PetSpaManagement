@@ -13,14 +13,17 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly IDieuHuongCuaSo _dieuHuong;
     private readonly IServiceProvider _sp;
     private readonly IHopThoaiService _hopThoai;
+    private readonly ITheoDoiService _theoDoi;
     private bool _daHuy;
 
-    public MainViewModel(IPhienLamViec phien, IDieuHuongCuaSo dieuHuong, IServiceProvider sp, IHopThoaiService hopThoai)
+    public MainViewModel(IPhienLamViec phien, IDieuHuongCuaSo dieuHuong, IServiceProvider sp, IHopThoaiService hopThoai,
+        ITheoDoiService theoDoi)
     {
         _phien = phien;
         _dieuHuong = dieuHuong;
         _sp = sp;
         _hopThoai = hopThoai;
+        _theoDoi = theoDoi;
 
         // Một ListBox duy nhất: "Quản lý" là nhãn nhóm không chọn được, chỉ có khi là Quản lý.
         var ds = new List<MucMenu>
@@ -29,6 +32,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
             new("Lịch hẹn", LoaiMuc.TheoDoi, SymbolRegular.ClipboardTaskListLtr24),
             new("Khách hàng", LoaiMuc.KhachHang, SymbolRegular.PersonBoard24),
             new("Thú cưng", LoaiMuc.ThuCung, SymbolRegular.AnimalDog24),
+            new("Lịch sử dịch vụ", LoaiMuc.LichSu, SymbolRegular.History24),
             new("Dịch vụ & bảng giá", LoaiMuc.DichVu, SymbolRegular.Tag24),
         };
         if (_phien.LaQuanLy)
@@ -91,6 +95,8 @@ public partial class MainViewModel : ObservableObject, IDisposable
             vm = _sp.GetRequiredService<KhachHangViewModel>();
         else if (muc.Loai == LoaiMuc.ThuCung)
             vm = _sp.GetRequiredService<ThuCungViewModel>();
+        else if (muc.Loai == LoaiMuc.LichSu)
+            vm = _sp.GetRequiredService<LichSuViewModel>();
         else if (muc.Loai == LoaiMuc.DichVu)
             vm = _sp.GetRequiredService<DichVuViewModel>();
         else if (muc.Loai == LoaiMuc.NhanVien && _phien.LaQuanLy)
@@ -133,6 +139,47 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _daHuy = true;
         _phien.ThongTinThayDoi -= KhiThongTinThayDoi;
     }
+
+    private const string TieuDeKhongDen = "Phiếu quá giờ hẹn";
+    private bool _dangQuet;
+
+    /// <summary>
+    /// Tự chuyển Không đến các phiếu quá thời gian chờ (UC14, BR12): chạy lúc vào ứng dụng rồi mỗi phút một lần.
+    /// Lỗi kết nối thì bỏ qua, lần sau quét lại.
+    /// </summary>
+    public async Task QuetKhongDenAsync(bool lucMoApp)
+    {
+        if (_dangQuet || _daHuy) return;
+        _dangQuet = true;
+        try
+        {
+            var kq = await _theoDoi.TuChuyenKhongDenAsync();
+            if (!kq.ThanhCong || kq.DuLieu!.Count == 0) return;
+
+            if (lucMoApp)
+                _hopThoai.ThongBao($"{kq.DuLieu.Count} phiếu quá giờ hẹn đã được chuyển sang Không đến:\n\n{LietKe(kq.DuLieu)}", TieuDeKhongDen);
+            if (ManHinhHienTai is TheoDoiViewModel lich) await lich.SauKhiKhongDenAsync(string.Join(", ", kq.DuLieu));
+        }
+        finally
+        {
+            _dangQuet = false;
+        }
+    }
+
+    /// <summary>Trước khi tắt ứng dụng: còn phiếu quá hạn chưa chuyển thì hỏi xác nhận chuyển Không đến (BR12).</summary>
+    public void HoiKhongDenTruocKhiTat()
+    {
+        // Chờ đồng bộ vì cửa sổ đang đóng; mất kết nối thì không giữ người dùng lại, lần mở sau quét lại.
+        var doc = Task.Run(_theoDoi.LayQuaHenAsync);
+        if (!doc.Wait(TimeSpan.FromSeconds(3)) || doc.Result.DuLieu is not { Count: > 0 } ds) return;
+        if (!_hopThoai.XacNhan($"{ds.Count} phiếu đã quá giờ hẹn mà khách chưa đến:\n\n{LietKe(ds)}\n\nChuyển sang Không đến?", TieuDeKhongDen)) return;
+
+        var kq = Task.Run(_theoDoi.TuChuyenKhongDenAsync).GetAwaiter().GetResult();
+        if (!kq.ThanhCong) _hopThoai.ThongBao(kq.ThongBao, TieuDeKhongDen);
+    }
+
+    private static string LietKe(List<string> ds) =>
+        string.Join("\n", ds.Take(10)) + (ds.Count > 10 ? $"\nvà {ds.Count - 10} phiếu khác (xem ở Lịch sử dịch vụ)" : string.Empty);
 
     /// <summary>False nếu còn phiếu nhập dở và người dùng chọn nhập tiếp.</summary>
     public bool DongCuaSoLapPhieu() => _hopThoai.DongCuaSoLapPhieu();
