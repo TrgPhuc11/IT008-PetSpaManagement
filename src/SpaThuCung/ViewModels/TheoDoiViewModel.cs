@@ -662,7 +662,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 
     private bool CoTheHuy() => PhieuChon?.CoTheHuy == true;
 
-    /// <summary>Huỷ phiếu (khách không dời, đổi ý, thú không làm được): hỏi lý do, giữ phiếu ở trạng thái Đã huỷ và trả lồng.</summary>
+    /// <summary>Huỷ phiếu (khách không dời, đổi ý trước khi đến): hỏi lý do, giữ phiếu ở trạng thái Đã huỷ.</summary>
     [RelayCommand(CanExecute = nameof(CoTheHuy))]
     private async Task HuyPhieuAsync()
     {

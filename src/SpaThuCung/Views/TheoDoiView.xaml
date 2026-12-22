@@ -535,7 +535,7 @@
                                         <ui:Button Content="Báo trễ" Style="{StaticResource NutPhuChiTiet}"
                                                    Command="{Binding BaoTreCommand}" />
                                         <ui:Button Content="Huỷ phiếu" Style="{StaticResource NutPhuChiTiet}" Foreground="{StaticResource MauLoiChu}"
-                                                   ToolTip="Khách không đến được hoặc đổi ý: phiếu thành Đã huỷ, trả lồng, không phạt, cần nhập lý do."
+                                                   ToolTip="Khách không đến được hoặc đổi ý: phiếu thành Đã huỷ, không phạt, cần nhập lý do."
                                                    Command="{Binding HuyPhieuCommand}" />
                                         <ui:Button Content="Xoá phiếu" Style="{StaticResource NutPhuChiTiet}" Foreground="{StaticResource MauLoiChu}"
                                                    Icon="{ui:SymbolIcon Delete24}"

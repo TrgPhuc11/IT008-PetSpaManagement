@@ -81,8 +81,8 @@ public sealed record PhieuTheoDoiDto(
     /// <summary>Đổi dịch vụ, cân nặng (UC11).</summary>
     public bool CoTheSua => QuyTacPhieu.CoTheSua(TrangThai, TtThanhToan);
 
-    /// <summary>Huỷ phiếu: Đã đặt lịch, hoặc Đã nhận thú cưng chưa thanh toán.</summary>
-    public bool CoTheHuy => QuyTacPhieu.CoTheHuy(TrangThai, TtThanhToan);
+    /// <summary>Huỷ phiếu: chỉ khi Đã đặt lịch.</summary>
+    public bool CoTheHuy => QuyTacPhieu.CoTheHuy(TrangThai);
 
     public bool CoTheDoiLong =>
         TrangThai is TrangThaiPhieu.DaNhanThuCung or TrangThaiPhieu.DangThucHien || ChoKhachDon;

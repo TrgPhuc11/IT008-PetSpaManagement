@@ -723,26 +723,22 @@ public class TheoDoiService : ITheoDoiService
             await using var db = await _dbFactory.CreateDbContextAsync();
             await using var gd = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
 
-            var p = await db.PhieuDichVu.Include(x => x.ThuCung).Include(x => x.Long)
+            var p = await db.PhieuDichVu.Include(x => x.ThuCung)
                 .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
             if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
-            if (!QuyTacPhieu.CoTheHuy(p.TrangThai, p.TtThanhToan))
-                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\" ({p.TtThanhToan}). Chỉ huỷ phiếu Đã đặt lịch, "
-                                  + "hoặc Đã nhận thú cưng mà chưa thanh toán.");
+            if (!QuyTacPhieu.CoTheHuy(p.TrangThai))
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\". Chỉ huỷ được phiếu Đã đặt lịch.");
 
             var bayGio = QuyTacPhieu.CatGiay(DateTime.Now);
             var cu = p.TrangThai;
-            var tenLong = p.Long?.TenLong;
             p.TrangThai = TrangThaiPhieu.DaHuy;
             p.LyDoHuy = lyDo;
-            // Trạng thái Đã huỷ không còn giữ lồng nên lồng tự trống lại (BR13).
             p.NhatKy.Add(TaoNhatKy(nv.MaNv, bayGio, HanhDongNhatKy.HuyPhieu,
-                $"{cu} → {TrangThaiPhieu.DaHuy}. Lý do: {lyDo}" + (tenLong is null ? string.Empty : $" (trả lồng {tenLong})")));
+                $"{cu} → {TrangThaiPhieu.DaHuy}. Lý do: {lyDo}"));
             await db.SaveChangesAsync();
             await gd.CommitAsync();
 
-            return KetQua.Ok($"Đã huỷ phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} của {p.ThuCung!.Ten}"
-                             + (tenLong is null ? "." : $", lồng {tenLong} đã trống."));
+            return KetQua.Ok($"Đã huỷ phiếu {QuyTacPhieu.MaHienThi(p.MaPhieu)} của {p.ThuCung!.Ten}.");
         }
         catch (DbUpdateException)
         {

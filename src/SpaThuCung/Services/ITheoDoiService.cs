@@ -39,8 +39,8 @@ public interface ITheoDoiService
     Task<KetQua> BaoTreAsync(int maPhieu, int phutTre);
 
     /// <summary>
-    /// Huỷ phiếu (BR12): Đã đặt lịch, hoặc Đã nhận thú cưng chưa thanh toán, bắt buộc lý do. Chuyển sang Đã huỷ (trạng thái cuối),
-    /// trả lồng đang giữ, không tính Không đến, không phạt. Ghi nhật ký.
+    /// Huỷ phiếu (BR12): chỉ phiếu Đã đặt lịch, bắt buộc lý do. Chuyển sang Đã huỷ (trạng thái cuối),
+    /// không tính Không đến, không phạt. Ghi nhật ký.
     /// </summary>
     Task<KetQua> HuyPhieuAsync(int maPhieu, string lyDo);
 
