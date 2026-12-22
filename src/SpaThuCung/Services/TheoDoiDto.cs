@@ -78,6 +78,9 @@ public sealed record PhieuTheoDoiDto(
     /// <summary>Xoá phiếu: chỉ phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán.</summary>
     public bool CoTheXoa => QuyTacPhieu.CoTheXoa(TrangThai, TtThanhToan);
 
+    /// <summary>Đổi dịch vụ, cân nặng (UC11).</summary>
+    public bool CoTheSua => QuyTacPhieu.CoTheSua(TrangThai, TtThanhToan);
+
     /// <summary>Huỷ phiếu: Đã đặt lịch, hoặc Đã nhận thú cưng chưa thanh toán.</summary>
     public bool CoTheHuy => QuyTacPhieu.CoTheHuy(TrangThai, TtThanhToan);
 
@@ -133,7 +136,20 @@ public sealed record LongTinhTrangDto(
 }
 
 /// <summary>Một dịch vụ của phiếu lúc nhận. GhiChu khác rỗng nghĩa là dòng đã nhập tay (BR08).</summary>
-public sealed record DongNhanDto(int MaDv, string TenDv, decimal DonGia, int ThoiLuong, string? GhiChu);
+public sealed record DongNhanDto(int MaDv, string TenDv, decimal DonGia, int ThoiLuong, string? GhiChu)
+{
+    public string HienThi => $"{TenDv}: {QuyTacDichVu.TienHienThi(DonGia)} đ, {ThoiLuong} phút"
+                             + (string.IsNullOrEmpty(GhiChu) ? string.Empty : $" (nhập tay: {GhiChu})");
+}
+
+/// <summary>Form Sửa phiếu: giá mọi dịch vụ chọn được theo cân nặng, và các dòng đang có trong phiếu (UC11).</summary>
+public sealed record ThongTinSuaDto(decimal CanNang, List<GiaTraCuu> Gia, List<DongNhanDto> Dong);
+
+/// <summary>Một dòng nhật ký phiếu (UC17); NguoiLam là "Hệ thống" khi tự chuyển Không đến.</summary>
+public sealed record NhatKyDto(DateTime ThoiDiem, string HanhDong, string NoiDung, string NguoiLam)
+{
+    public string TieuDe => $"{QuyTacPhieu.NgayGio(ThoiDiem)} · {HanhDong} · {NguoiLam}";
+}
 
 /// <summary>Giá tra lại theo cân nặng mới cho một dịch vụ; CoGia = false nghĩa là không có khoảng phù hợp, phải nhập tay (BR14).</summary>
 public sealed record DongGiaMoiDto(int MaDv, bool CoGia, decimal DonGia, int ThoiLuong);

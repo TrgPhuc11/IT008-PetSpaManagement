@@ -105,4 +105,25 @@ public interface ITheoDoiService
     /// Thông báo kèm cảnh báo quá tải (BR11) nếu có, không chặn.
     /// </summary>
     Task<KetQua> PhanCongGroomerAsync(int maPhieu, int maGroomer);
+
+    /// <summary>Mô tả các phiếu Đã đặt lịch quá giờ hẹn từ "thời gian chờ" phút trở lên, chưa chuyển Không đến (BR12).</summary>
+    Task<KetQua<List<string>>> LayQuaHenAsync();
+
+    /// <summary>Chuyển các phiếu quá hạn sang Không đến, ghi nhật ký không có nhân viên (BR12); trả mô tả các phiếu vừa chuyển.</summary>
+    Task<KetQua<List<string>>> TuChuyenKhongDenAsync();
+
+    /// <summary>Phiếu có ngày hẹn trong khoảng (tính cả hai đầu), lọc trạng thái nếu có, mới nhất trước (UC17).</summary>
+    Task<KetQua<List<PhieuTheoDoiDto>>> LayLichSuAsync(DateTime tuNgay, DateTime denNgay, string? trangThai);
+
+    /// <summary>Nhật ký của một phiếu, mới nhất trước (UC17, BR15).</summary>
+    Task<KetQua<List<NhatKyDto>>> LayNhatKyAsync(int maPhieu);
+
+    /// <summary>Dịch vụ, giá để sửa phiếu theo cân nặng (null = cân nặng đang lưu trên phiếu) và các dòng hiện có (UC11).</summary>
+    Task<KetQua<ThongTinSuaDto>> LayThongTinSuaAsync(int maPhieu, decimal? canNang);
+
+    /// <summary>
+    /// Đổi dịch vụ, cân nặng của phiếu Đã đặt lịch hoặc Đã nhận thú cưng chưa thanh toán (UC11, BR08, BR15). Đổi cân nặng thì tra
+    /// lại giá mọi dòng và cập nhật hồ sơ thú cưng; không đổi thì dòng cũ giữ giá lúc lập. Ghi nhật ký.
+    /// </summary>
+    Task<KetQua> SuaPhieuAsync(int maPhieu, decimal canNang, IReadOnlyList<DongDichVuNhap> cacDong);
 }

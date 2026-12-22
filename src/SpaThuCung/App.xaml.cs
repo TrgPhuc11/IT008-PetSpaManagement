@@ -99,6 +99,7 @@ public partial class App : Application
         sc.AddTransient<TrangChuViewModel>();
         sc.AddTransient<LapPhieuViewModel>();
         sc.AddTransient<TheoDoiViewModel>();
+        sc.AddTransient<LichSuViewModel>();
         sc.AddTransient<NhanVienViewModel>();
         sc.AddTransient<DichVuViewModel>();
         sc.AddTransient<LichLamViecViewModel>();

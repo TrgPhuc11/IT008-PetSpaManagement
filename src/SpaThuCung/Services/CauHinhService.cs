@@ -297,8 +297,7 @@ public class CauHinhService : ICauHinhService
                 return KetQua.Loi(LoiLuu);
             }
 
-            // Khi có bảng PhieuDichVu: liệt kê các phiếu "Đã đặt lịch" có giờ hẹn không còn thuộc ca nào (FR14).
-            return KetQua.Ok($"Đã lưu {tim.TenCa}. Xếp lịch và cảnh báo sẽ dùng giờ mới ở lần xử lý sau.");
+            return KetQua.Ok($"Đã lưu {tim.TenCa}. Xếp lịch và cảnh báo sẽ dùng giờ mới ở lần xử lý sau." + await LietKePhieuLechCaAsync(db));
         }
         catch (Exception)
         {
@@ -339,7 +338,7 @@ public class CauHinhService : ICauHinhService
                 return KetQua.Loi(LoiLuu);
             }
 
-            return KetQua.Ok(dangSuDung ? $"Đã dùng lại {tim.TenCa}." : $"Đã ngừng sử dụng {tim.TenCa}.");
+            return KetQua.Ok(dangSuDung ? $"Đã dùng lại {tim.TenCa}." : $"Đã ngừng sử dụng {tim.TenCa}." + await LietKePhieuLechCaAsync(db));
         }
         catch (Exception)
         {
@@ -375,7 +374,7 @@ public class CauHinhService : ICauHinhService
                 return KetQua.Loi($"Không xoá được {tim.TenCa}: ca vừa được xếp lịch, hãy tải lại.");
             }
 
-            return KetQua.Ok($"Đã xoá {tim.TenCa}.");
+            return KetQua.Ok($"Đã xoá {tim.TenCa}." + await LietKePhieuLechCaAsync(db));
         }
         catch (Exception)
         {
@@ -392,6 +391,25 @@ public class CauHinhService : ICauHinhService
     }
 
     // ---------- Hàm phụ ----------
+
+    /// <summary>
+    /// Câu nhắc các phiếu Đã đặt lịch sắp tới có giờ hẹn không còn thuộc ca nào để Lễ tân dời lịch (FR14); rỗng nếu không có.
+    /// </summary>
+    private static async Task<string> LietKePhieuLechCaAsync(SpaDbContext db)
+    {
+        var cacCa = await DocCacCaAsync(db);
+        var bayGio = DateTime.Now;
+        var phieu = await db.PhieuDichVu.AsNoTracking()
+            .Where(p => p.TrangThai == TrangThaiPhieu.DaDatLich && p.NgayGioHen > bayGio)
+            .OrderBy(p => p.NgayGioHen)
+            .Select(p => new { p.MaPhieu, p.NgayGioHen, p.ThuCung!.Ten })
+            .ToListAsync();
+        var lech = phieu.Where(p => QuyTacCauHinh.XacDinhCa(cacCa, p.NgayGioHen.TimeOfDay) is null)
+            .Select(p => $"{QuyTacPhieu.MaHienThi(p.MaPhieu)} {p.Ten} ({QuyTacPhieu.NgayGio(p.NgayGioHen)})").ToList();
+        return lech.Count == 0
+            ? string.Empty
+            : $" Lưu ý: {lech.Count} phiếu có giờ hẹn không còn thuộc ca nào, hãy vào Lịch hẹn để dời lịch: {string.Join(", ", lech)}.";
+    }
 
     private static async Task<List<CaLamViecDto>> DocCacCaAsync(SpaDbContext db) =>
         (await db.CaLamViec.AsNoTracking().OrderBy(x => x.GioBatDau).ThenBy(x => x.MaCa).ToListAsync())

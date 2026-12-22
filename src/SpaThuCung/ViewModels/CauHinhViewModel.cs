@@ -240,7 +240,7 @@ public partial class CauHinhViewModel : ObservableObject, ICoTaiDuLieu
 
             LoiCa = string.Empty;
             MaCaDangSua = null;
-            if (await TaiCaAsync()) HienThongBao(kq.ThongBao, LoaiThongBao.ThanhCong);
+            if (await TaiCaAsync()) HienThongBao(kq.ThongBao, kq.ThongBao.Contains("Lưu ý:") ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
         }
         finally
         {
@@ -268,7 +268,7 @@ public partial class CauHinhViewModel : ObservableObject, ICoTaiDuLieu
                 HienThongBao(kq.ThongBao, LoaiThongBao.Loi);
                 return;
             }
-            if (await TaiCaAsync()) HienThongBao(kq.ThongBao, LoaiThongBao.ThanhCong);
+            if (await TaiCaAsync()) HienThongBao(kq.ThongBao, kq.ThongBao.Contains("Lưu ý:") ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
         }
         finally
         {
@@ -291,7 +291,7 @@ public partial class CauHinhViewModel : ObservableObject, ICoTaiDuLieu
                 HienThongBao(kq.ThongBao, LoaiThongBao.Loi);
                 return;
             }
-            if (await TaiCaAsync()) HienThongBao(kq.ThongBao, LoaiThongBao.ThanhCong);
+            if (await TaiCaAsync()) HienThongBao(kq.ThongBao, kq.ThongBao.Contains("Lưu ý:") ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
         }
         finally
         {
