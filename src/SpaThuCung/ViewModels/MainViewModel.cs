@@ -12,13 +12,15 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly IPhienLamViec _phien;
     private readonly IDieuHuongCuaSo _dieuHuong;
     private readonly IServiceProvider _sp;
+    private readonly IHopThoaiService _hopThoai;
     private bool _daHuy;
 
-    public MainViewModel(IPhienLamViec phien, IDieuHuongCuaSo dieuHuong, IServiceProvider sp)
+    public MainViewModel(IPhienLamViec phien, IDieuHuongCuaSo dieuHuong, IServiceProvider sp, IHopThoaiService hopThoai)
     {
         _phien = phien;
         _dieuHuong = dieuHuong;
         _sp = sp;
+        _hopThoai = hopThoai;
 
         // Một ListBox duy nhất: "Quản lý" là nhãn nhóm không chọn được, chỉ có khi là Quản lý.
         var ds = new List<MucMenu>
@@ -132,12 +134,16 @@ public partial class MainViewModel : ObservableObject, IDisposable
         _phien.ThongTinThayDoi -= KhiThongTinThayDoi;
     }
 
+    /// <summary>False nếu còn phiếu nhập dở và người dùng chọn nhập tiếp.</summary>
+    public bool DongCuaSoLapPhieu() => _hopThoai.DongCuaSoLapPhieu();
+
     [RelayCommand]
     private void DoiMatKhau() => _dieuHuong.MoDoiMatKhau();
 
     [RelayCommand]
     private void DangXuat()
     {
+        if (!DongCuaSoLapPhieu()) return;
         Dispose();
         _phien.DangXuat();
         _dieuHuong.VeDangNhap();

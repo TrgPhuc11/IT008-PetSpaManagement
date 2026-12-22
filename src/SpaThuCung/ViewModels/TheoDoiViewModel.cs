@@ -22,6 +22,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     private readonly ITheoDoiService _service;
     private readonly IHopThoaiService _hopThoai;
     private readonly IAnhService _anh;
+    private readonly IPhieuService _phieu;
 
     // Tăng mỗi lần tải hoặc tìm, để bỏ kết quả của lần cũ về muộn.
     private int _lanTaiLich;
@@ -32,11 +33,12 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 
     private PhieuTheoDoiDto? _phieuGoiY;
 
-    public TheoDoiViewModel(ITheoDoiService service, IHopThoaiService hopThoai, IAnhService anh)
+    public TheoDoiViewModel(ITheoDoiService service, IHopThoaiService hopThoai, IAnhService anh, IPhieuService phieu)
     {
         _service = service;
         _hopThoai = hopThoai;
         _anh = anh;
+        _phieu = phieu;
 
         CacTrangThai = new List<LuaChonTrangThaiPhieu>
             {
@@ -218,6 +220,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     public async Task TaiDuLieuAsync()
     {
         await TaiDangOTiemAsync();
+        await TaiNhapAsync();
         await TaiLichAsync();
     }
 
@@ -570,7 +573,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
 
     /// <summary>Mở cửa sổ Lập phiếu bên cạnh lịch; lập xong thì lịch tự tải lại và chọn phiếu mới.</summary>
     [RelayCommand]
-    private void MoLapPhieu() => _hopThoai.MoCuaSoLapPhieu(null, KhiDaLapPhieu);
+    private void MoLapPhieu() => _hopThoai.MoCuaSoLapPhieu(null, KhiDaLapPhieu, KhiDongLapPhieu);
 
     /// <summary>
     /// Bấm đúp vào chỗ trống của một cột ngày: mở cửa sổ Lập phiếu chọn sẵn ngày đó và mốc giờ tại chỗ bấm
@@ -579,7 +582,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     public void LapPhieuTaiO(DateTime ngay, double phutTuGioMo)
     {
         var phut = Math.Max(0, (int)phutTuGioMo / QuyTacPhieu.BuocGioHen * QuyTacPhieu.BuocGioHen);
-        _hopThoai.MoCuaSoLapPhieu(ngay.Date + _gioMo + TimeSpan.FromMinutes(phut), KhiDaLapPhieu);
+        _hopThoai.MoCuaSoLapPhieu(ngay.Date + _gioMo + TimeSpan.FromMinutes(phut), KhiDaLapPhieu, KhiDongLapPhieu);
     }
 
     private async void KhiDaLapPhieu(KetQuaLapPhieu kq)
@@ -587,8 +590,40 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         HienThongBao($"Đã lập phiếu {QuyTacPhieu.MaHienThi(kq.MaPhieu)} lúc {QuyTacPhieu.NgayGio(kq.NgayGioHen)}.", LoaiThongBao.ThanhCong);
         _maCanChon = kq.MaPhieu;
         await TaiDangOTiemAsync();
+        await TaiNhapAsync();
         if (QuyTacPhieu.DauTuan(kq.NgayGioHen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = kq.NgayGioHen;
         else await TaiLichAsync();
+    }
+
+    private async void KhiDongLapPhieu() => await TaiNhapAsync();
+
+    // ---------- Phiếu nháp ----------
+
+    /// <summary>Phiếu nhập dở đã lưu tạm, chưa nằm trên lịch.</summary>
+    public ObservableCollection<PhieuNhapDto> CacNhap { get; } = new();
+
+    private async Task TaiNhapAsync()
+    {
+        var kq = await _phieu.LayDanhSachNhapAsync();
+        if (!kq.ThanhCong)
+        {
+            HienThongBao(kq.ThongBao, LoaiThongBao.Loi);
+            return;
+        }
+        CacNhap.Clear();
+        foreach (var n in kq.DuLieu!) CacNhap.Add(n);
+    }
+
+    [RelayCommand]
+    private void MoNhap(PhieuNhapDto nhap) => _hopThoai.MoCuaSoLapPhieu(null, KhiDaLapPhieu, KhiDongLapPhieu, nhap.MaNhap);
+
+    [RelayCommand]
+    private async Task XoaNhapAsync(PhieuNhapDto nhap)
+    {
+        if (!_hopThoai.XacNhan($"Xoá phiếu nháp \"{nhap.MoTa}\"? Không khôi phục được.", "Xoá phiếu nháp")) return;
+        var kq = await _phieu.XoaNhapAsync(nhap.MaNhap);
+        HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
+        await TaiNhapAsync();
     }
 
     // ---------- Huỷ phiếu ----------

@@ -360,6 +360,44 @@
                         <!-- Cột phải: chi tiết phiếu đang chọn và tình trạng lồng -->
                         <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                             <StackPanel>
+                                <!-- Phiếu nhập dở đã lưu tạm, chỉ hiện khi có -->
+                                <Border Padding="16" Margin="0,0,0,12">
+                                    <Border.Style>
+                                        <Style TargetType="Border" BasedOn="{StaticResource The}">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CacNhap.Count}" Value="0">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding CacNhap.Count, StringFormat='Phiếu nháp ({0})'}" Style="{StaticResource TieuDeThe}" />
+                                        <TextBlock Text="Nhập dở, chưa lên lịch." Style="{StaticResource ChuPhu}" />
+                                        <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto">
+                                            <ItemsControl ItemsSource="{Binding CacNhap}" IsTabStop="False">
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="0,10,0,0">
+                                                            <TextBlock Text="{Binding MoTa}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap"
+                                                                       Foreground="{StaticResource MauChu}" />
+                                                            <TextBlock Text="{Binding LucLuu}" Style="{StaticResource ChuPhu}" FontSize="12" />
+                                                            <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                                                <ui:Button Content="Làm tiếp" Style="{StaticResource NutPhu}" Margin="0,0,8,0"
+                                                                           Command="{Binding DataContext.MoNhapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}" />
+                                                                <ui:Button Content="Xoá" Style="{StaticResource NutPhu}"
+                                                                           Command="{Binding DataContext.XoaNhapCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                                           CommandParameter="{Binding}" />
+                                                            </StackPanel>
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </ScrollViewer>
+                                    </StackPanel>
+                                </Border>
+
                                 <Border Style="{StaticResource The}" Padding="16">
                                     <StackPanel>
                                 <StackPanel>

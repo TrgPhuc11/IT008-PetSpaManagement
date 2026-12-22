@@ -263,6 +263,8 @@ public partial class SaoLuuViewModel : ObservableObject, ICoTaiDuLieu
             return;
         }
 
+        if (!_hopThoai.DongCuaSoLapPhieu()) return;
+
         var ban = BanDaChon;
         var xacNhan = _hopThoai.XacNhan(
             $"Phục hồi bản sao lưu lúc {ban.ThoiGianHienThi}?\n\n" +

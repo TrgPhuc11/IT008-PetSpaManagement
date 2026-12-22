@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpaThuCung.Models;
@@ -24,7 +25,6 @@ public sealed record MocGio(TimeSpan Gio)
 public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 {
     private const int SoKhachHienToiDa = 50;
-    private const int SoKhachGanDay = 8;
     private const string TieuDeHoi = "Lập phiếu";
 
     private readonly IKhachHangService _khachHang;
@@ -189,25 +189,24 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         ThuCungChon = null;
         CacThuCung.Clear();
         NapDichVuChuaCoThuCung();
-        if (newValue is not null) _ = TaiThuCungAsync(newValue.MaKh, null);
+        if (newValue is not null) _taiThuCung = TaiThuCungAsync(newValue.MaKh, _maThuCungNhap);
     }
 
-    /// <summary>"Khách gần đây" khi ô tìm trống, "Kết quả tìm kiếm" khi đang gõ.</summary>
+    /// <summary>"Danh sách khách" khi ô tìm trống, "Kết quả tìm kiếm" khi đang gõ.</summary>
     [ObservableProperty]
-    private string _tieuDeDanhSachKhach = "Khách gần đây";
+    private string _tieuDeDanhSachKhach = "Danh sách khách";
 
     private void LocKhach()
     {
         var tuKhoa = TimKiemChu.BoDau(TuKhoaKhach.Trim());
         KetQuaKhach.Clear();
 
-        // Chưa gõ gì: hiện sẵn các khách vừa lập phiếu gần nhất để chọn nhanh, khỏi phải tìm.
+        // Chưa gõ gì: hiện mọi khách, khách vừa lập phiếu gần nhất lên đầu để chọn nhanh.
         if (tuKhoa.Length == 0)
         {
-            TieuDeDanhSachKhach = "Khách gần đây";
+            TieuDeDanhSachKhach = "Danh sách khách";
             foreach (var k in _tatCaKhach
-                         .OrderByDescending(x => x.GanNhat ?? DateTime.MinValue).ThenByDescending(x => x.MaKh)
-                         .Take(SoKhachGanDay))
+                         .OrderByDescending(x => x.GanNhat ?? DateTime.MinValue).ThenByDescending(x => x.MaKh))
                 KetQuaKhach.Add(k);
             return;
         }
@@ -815,7 +814,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
             return;
 
         var phieu = new PhieuMoi(tc.MaThuCung, LaWalkIn ? NguonTiepNhan.WalkIn : NguonTiepNhan.DatLich,
-            LaWalkIn ? null : gioHen, kg, GroomerChon?.Groomer?.MaNv, LaWalkIn ? LongChon!.MaLong : null, dong);
+            LaWalkIn ? null : gioHen, kg, GroomerChon?.Groomer?.MaNv, LaWalkIn ? LongChon!.MaLong : null, dong, _maNhap);
 
         DangLuu = true;
         try
@@ -847,6 +846,8 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     private async Task LamLaiAsync()
     {
         ThongBao = string.Empty;
+        _maNhap = null;
+        _nhapGoc = null;
         DangThemKhach = false;
         DangThemThuCung = false;
         TuKhoaKhach = string.Empty;
@@ -857,5 +858,113 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         await TaiKhachAsync();
         ChonMocGioMacDinh();
         await TaiCaVaLongAsync();
+    }
+
+    // ---------- Phiếu nháp ----------
+
+    // Phiếu nháp đang mở và nội dung của nó lúc mở, để biết người dùng có sửa gì không.
+    private int? _maNhap;
+    private string? _nhapGoc;
+    private bool _dangMoNhap;
+
+    // Thú cưng cần chọn khi tải thú cưng của khách trong phiếu nháp, và lần tải đó để chờ xong.
+    private int? _maThuCungNhap;
+    private Task _taiThuCung = Task.CompletedTask;
+
+    private bool CoNhapDo =>
+        KhachChon is not null
+        || CacDichVu.Any(x => x.Chon)
+        || (DangThemKhach && (KhachMoiHoTen + KhachMoiSdt).Trim().Length > 0);
+
+    private NoiDungNhap TaoNoiDungNhap() => new(
+        KhachChon?.MaKh,
+        DangThemKhach ? new KhachMoiNhap(KhachMoiHoTen, KhachMoiSdt) : null,
+        ThuCungChon?.MaThuCung,
+        DangThemThuCung ? new ThuCungMoiNhap(TcMoiTen, TcMoiLoai, TcMoiCanNang, TcMoiDaTiemPhong) : null,
+        CanNang, LaDatLich, NgayHen, GioHenChon?.Gio, GroomerChon?.Groomer?.MaNv,
+        CacDichVu.Where(x => x.Chon).Select(x => new DichVuNhapDo(x.MaDv, x.GiaNhap, x.ThoiLuongNhap, x.GhiChu)).ToList());
+
+    /// <summary>Hỏi lưu tạm khi đóng cửa sổ lúc nhập dở. False nếu phải giữ cửa sổ mở.</summary>
+    public bool XacNhanDong()
+    {
+        if (DangLuu) return false;
+        if (_dangMoNhap || !CoNhapDo) return true;
+
+        var noiDung = TaoNoiDungNhap();
+        if (_nhapGoc == JsonSerializer.Serialize(noiDung)) return true;
+
+        var chon = _hopThoai.XacNhanHoacHuy(
+            "Phiếu chưa hoàn tất. Lưu tạm để làm tiếp sau?" + Environment.NewLine + Environment.NewLine
+            + "Có (Yes): lưu vào mục Phiếu nháp ở màn Lịch hẹn, chưa lên lịch." + Environment.NewLine
+            + (_maNhap is null ? "Không (No): bỏ những gì đã nhập." : "Không (No): bỏ thay đổi, giữ phiếu nháp như cũ.") + Environment.NewLine
+            + "Huỷ (Cancel): quay lại nhập tiếp.", TieuDeHoi);
+        if (chon is null) return false;
+        if (chon == false) return true;
+
+        var khach = KhachChon?.HoTen ?? (DangThemKhach && KhachMoiHoTen.Trim().Length > 0 ? KhachMoiHoTen.Trim() : "Chưa chọn khách");
+        var hen = LaWalkIn ? "Walk-in" : GioHenHienTai() is DateTime g ? $"hẹn {QuyTacPhieu.NgayGio(g)}" : "chưa chọn giờ";
+        var moTa = $"{khach} · {ThuCungChon?.Ten ?? "chưa chọn thú cưng"} · {hen}";
+
+        // Chờ lưu xong mới cho đóng, vì cửa sổ có thể đang đóng theo ứng dụng.
+        var kq = Task.Run(() => _phieu.LuuNhapAsync(_maNhap, moTa, noiDung)).GetAwaiter().GetResult();
+        if (!kq.ThanhCong) HienThongBao($"Chưa lưu tạm được: {kq.ThongBao}", LoaiThongBao.Loi);
+        return kq.ThanhCong;
+    }
+
+    /// <summary>Điền lại form từ phiếu nháp (gọi sau TaiDuLieuAsync). Giá, Groomer, lồng lấy theo hiện tại.</summary>
+    public async Task MoNhapAsync(int maNhap)
+    {
+        _dangMoNhap = true;
+        try
+        {
+            var kq = await _phieu.LayNhapAsync(maNhap);
+            if (!kq.ThanhCong)
+            {
+                HienThongBao(kq.ThongBao, LoaiThongBao.Loi);
+                return;
+            }
+            var nd = kq.DuLieu!;
+
+            _maThuCungNhap = nd.MaThuCung;
+            KhachChon = _tatCaKhach.FirstOrDefault(x => x.MaKh == nd.MaKh);
+            await _taiThuCung;
+            _maThuCungNhap = null;
+            if (KhachChon?.MaKh != nd.MaKh || (nd.MaThuCung is not null && ThuCungChon is null))
+            {
+                // Không gắn với phiếu nháp nữa, để lần lưu tạm sau không ghi đè mất nội dung cũ.
+                HienThongBao("Không tải được khách hoặc thú cưng của phiếu nháp, hãy đóng cửa sổ và mở lại.", LoaiThongBao.Loi);
+                return;
+            }
+            KhachTrongDanhSach = KetQuaKhach.FirstOrDefault(x => x.MaKh == nd.MaKh);
+
+            if (nd.KhachMoi is { } k)
+                (KhachMoiHoTen, KhachMoiSdt, DangThemKhach) = (k.HoTen, k.Sdt, true);
+            if (nd.ThuCungMoi is { } t)
+                (TcMoiTen, TcMoiLoai, TcMoiCanNang, TcMoiDaTiemPhong, DangThemThuCung) = (t.Ten, t.Loai, t.CanNang, t.DaTiemPhong, true);
+
+            if (ThuCungChon is not null)
+            {
+                CanNang = nd.CanNang;
+                await TraGiaAsync();
+            }
+            foreach (var d in nd.DichVu)
+            {
+                if (CacDichVu.FirstOrDefault(x => x.MaDv == d.MaDv) is not { } dong) continue;
+                (dong.Chon, dong.GiaNhap, dong.ThoiLuongNhap, dong.GhiChu) = (true, d.Gia, d.ThoiLuong, d.GhiChu);
+            }
+
+            LaDatLich = nd.LaDatLich;
+            NgayHen = nd.NgayHen;
+            GioHenChon = CacMocGio.FirstOrDefault(x => x.Gio == nd.GioHen);
+            await TaiCaVaLongAsync();
+            GroomerChon = CacGroomer.FirstOrDefault(x => x.Groomer?.MaNv == nd.MaGroomer) ?? CacGroomer[0];
+
+            _maNhap = maNhap;
+            _nhapGoc = JsonSerializer.Serialize(TaoNoiDungNhap());
+        }
+        finally
+        {
+            _dangMoNhap = false;
+        }
     }
 }

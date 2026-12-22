@@ -41,6 +41,7 @@
     <EmbeddedResource Include="..\..\Database\07_Them_HanhDong_HuyPhieu.sql" LogicalName="SpaThuCung.Sql.07_Them_HanhDong_HuyPhieu" />
     <EmbeddedResource Include="..\..\Database\08_Them_AnhDaiDien_SoAnhToiThieu.sql" LogicalName="SpaThuCung.Sql.08_Them_AnhDaiDien_SoAnhToiThieu" />
     <EmbeddedResource Include="..\..\Database\09_Them_DangSuDung_Long.sql" LogicalName="SpaThuCung.Sql.09_Them_DangSuDung_Long" />
+    <EmbeddedResource Include="..\..\Database\10_TaoBang_PhieuNhap.sql" LogicalName="SpaThuCung.Sql.10_TaoBang_PhieuNhap" />
   </ItemGroup>
 
 </Project>

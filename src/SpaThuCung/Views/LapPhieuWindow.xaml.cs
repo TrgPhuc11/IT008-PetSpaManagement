@@ -1,4 +1,7 @@
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using SpaThuCung.ViewModels;
 
 namespace SpaThuCung.Views;
@@ -9,15 +12,39 @@ namespace SpaThuCung.Views;
 /// </summary>
 public partial class LapPhieuWindow : Wpf.Ui.Controls.FluentWindow
 {
-    public LapPhieuWindow(LapPhieuViewModel viewModel)
+    public LapPhieuWindow(LapPhieuViewModel viewModel, int? maNhap = null)
     {
         InitializeComponent();
         ViewModel = viewModel;
         DataContext = viewModel;
-        Loaded += async (_, _) => await viewModel.TaiDuLieuAsync();
+        Loaded += async (_, _) =>
+        {
+            await viewModel.TaiDuLieuAsync();
+            if (maNhap is int ma) await viewModel.MoNhapAsync(ma);
+        };
     }
 
     public LapPhieuViewModel ViewModel { get; }
+
+    /// <summary>Đang hiện câu hỏi lưu tạm, không được gọi Close lần nữa.</summary>
+    public bool DangHoiDong { get; private set; }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        // Ô cân nặng chỉ cập nhật khi rời ô, bấm X ngay sau khi gõ thì chưa rời ô.
+        (Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
+
+        DangHoiDong = true;
+        try
+        {
+            e.Cancel = !ViewModel.XacNhanDong();
+        }
+        finally
+        {
+            DangHoiDong = false;
+        }
+        base.OnClosing(e);
+    }
 
     /// <summary>Đặt cửa sổ ở mép phải của cửa sổ chủ (hoặc vùng làm việc của màn hình khi cửa sổ chủ đang phóng to).</summary>
     public void DatCanhPhai(Window? chu)
