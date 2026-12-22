@@ -1,5 +1,4 @@
 <UserControl x:Class="SpaThuCung.Views.LichSuView"
-             Language="vi-VN"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -35,7 +34,7 @@
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="16" />
-            <ColumnDefinition Width="340" />
+            <ColumnDefinition Width="320" />
         </Grid.ColumnDefinitions>
 
         <TextBlock Grid.Row="0" Text="Lịch sử dịch vụ" FontSize="24" FontWeight="SemiBold" Margin="0,0,0,12"
@@ -67,17 +66,15 @@
                       CanUserAddRows="False" CanUserDeleteRows="False" CanUserResizeRows="False"
                       RowHeight="40" Margin="4" Background="Transparent" BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Mã" Width="90" Binding="{Binding MaHienThi, Mode=OneWay}"
+                        <DataGridTextColumn Header="Mã" Width="96" Binding="{Binding MaHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                         <DataGridTextColumn Header="Giờ hẹn" Width="140" SortMemberPath="NgayGioHen" Binding="{Binding GioHenHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Thú cưng" Width="*" Binding="{Binding ThuCungHienThi, Mode=OneWay}"
+                        <DataGridTextColumn Header="Thú cưng" Width="*" Binding="{Binding TenThuCung, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                         <DataGridTextColumn Header="Khách" Width="*" Binding="{Binding TenKhach, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Trạng thái" Width="170" Binding="{Binding TrangThaiHienThi, Mode=OneWay}"
-                                            ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Tổng tiền" Width="110" SortMemberPath="TongTien" Binding="{Binding TongTienHienThi, Mode=OneWay}"
+                        <DataGridTextColumn Header="Trạng thái" Width="*" MinWidth="165" Binding="{Binding TrangThaiHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                     </DataGrid.Columns>
             </DataGrid>

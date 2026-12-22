@@ -1,5 +1,4 @@
 <UserControl x:Class="SpaThuCung.Views.LapPhieuView"
-             Language="vi-VN"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
@@ -467,7 +466,7 @@
                                 <!-- Đặt lịch: ngày (tiếng Việt) và mốc giờ AM/PM trong ca -->
                                 <StackPanel Grid.Row="0" Grid.Column="0" Visibility="{Binding LaDatLich, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Text="Ngày hẹn *" Style="{StaticResource NhanO}" />
-                                    <DatePicker Language="vi-VN" HorizontalAlignment="Stretch" FirstDayOfWeek="Monday"
+                                    <DatePicker HorizontalAlignment="Stretch" FirstDayOfWeek="Monday"
                                                 SelectedDate="{Binding NgayHen, Mode=TwoWay}"
                                                 AutomationProperties.Name="Ngày hẹn" />
                                 </StackPanel>
@@ -528,7 +527,7 @@
                                Icon="{ui:SymbolIcon DocumentAdd24}"
                                Command="{Binding LuuCommand}" />
                 </StackPanel>
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <WrapPanel VerticalAlignment="Center">
                     <TextBlock Text="Tổng tiền" Style="{StaticResource ChuPhu}" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding TongTienHienThi, StringFormat='{}{0} đ'}" Margin="8,0,24,0" FontSize="18"
                                FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource MauNhan}" />
@@ -536,7 +535,7 @@
                     <TextBlock Text="{Binding TongThoiLuongHienThi}" Margin="8,0,24,0" FontSize="16"
                                FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource MauChu}" />
                     <TextBlock Text="{Binding GioXongDuKien}" Style="{StaticResource ChuPhu}" VerticalAlignment="Center" />
-                </StackPanel>
+                </WrapPanel>
             </DockPanel>
         </Border>
     </Grid>

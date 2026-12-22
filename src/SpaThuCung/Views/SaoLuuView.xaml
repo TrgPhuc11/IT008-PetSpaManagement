@@ -188,13 +188,13 @@
                             <!-- Cảnh báo ghi đè -->
                             <Border DockPanel.Dock="Top" Margin="0,0,0,12" Padding="10,8" CornerRadius="4"
                                     Background="{StaticResource MauCanhBaoNen}">
-                                <StackPanel Orientation="Horizontal">
+                                <DockPanel>
                                     <ui:SymbolIcon Symbol="Warning24" FontSize="18" VerticalAlignment="Top" Margin="0,1,8,0"
                                                    Foreground="{StaticResource MauCanhBaoChu}" />
-                                    <TextBlock FontSize="13" TextWrapping="Wrap" MaxWidth="420"
+                                    <TextBlock FontSize="13" TextWrapping="Wrap"
                                                Foreground="{StaticResource MauCanhBaoChu}"
                                                Text="Phục hồi ghi đè toàn bộ dữ liệu hiện tại và thư mục ảnh bằng bản sao lưu; dữ liệu nhập sau lúc sao lưu sẽ mất. Phục hồi xong phải đăng nhập lại." />
-                                </StackPanel>
+                                </DockPanel>
                             </Border>
 
                             <TextBlock DockPanel.Dock="Top" Text="Bản sẽ phục hồi" Style="{StaticResource NhanO}" />
@@ -220,7 +220,7 @@
                                            Icon="{ui:SymbolIcon ArrowCounterclockwise24}"
                                            Command="{Binding PhucHoiCommand}" />
                                 <ui:Button Margin="8,0,0,0" Content="Chọn tệp .bak khác…" Style="{StaticResource NutPhu}"
-                                           Icon="{ui:SymbolIcon DocumentArrowUp24}"
+                                           Icon="{ui:SymbolIcon ArrowUpload24}"
                                            Command="{Binding ChonTepPhucHoiCommand}" />
                             </StackPanel>
                         </DockPanel>

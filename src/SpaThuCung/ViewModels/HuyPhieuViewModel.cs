@@ -4,7 +4,7 @@ using SpaThuCung.Services;
 
 namespace SpaThuCung.ViewModels;
 
-/// <summary>Hộp thoại Huỷ phiếu (BR12): bắt buộc lý do, phiếu chuyển sang Đã huỷ và trả lồng, không tính Không đến.</summary>
+/// <summary>Hộp thoại Huỷ phiếu (BR12): bắt buộc lý do, phiếu chuyển sang Đã huỷ, không tính Không đến.</summary>
 public partial class HuyPhieuViewModel : HopThoaiViewModel
 {
     private readonly ITheoDoiService _service;
@@ -20,7 +20,7 @@ public partial class HuyPhieuViewModel : HopThoaiViewModel
 
     public string MoTa =>
         $"{_phieu.MaHienThi} · {_phieu.TrangThaiHienThi} · hẹn {_phieu.GioHenHienThi}. "
-        + "Phiếu chuyển sang Đã huỷ (không sửa lại được), lồng đang giữ được trả, không tính Không đến và không phạt. "
+        + "Phiếu chuyển sang Đã huỷ (không sửa lại được), không tính Không đến và không phạt. "
         + "Nếu khách chỉ muốn đổi giờ thì dùng Dời lịch.";
 
     [ObservableProperty]

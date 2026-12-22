@@ -51,12 +51,9 @@ public static class QuyTacPhieu
     }
 
     /// <summary>
-    /// Huỷ phiếu được khi phiếu Đã đặt lịch, hoặc Đã nhận thú cưng mà chưa thanh toán (khách đổi ý, thú không làm được).
-    /// Phiếu Đang thực hiện, Hoàn tất và phiếu đã thanh toán không huỷ.
+    /// Chỉ huỷ được phiếu Đã đặt lịch (BR12). Đã nhận thú cưng là có thể bắt đầu chăm sóc nên không huỷ được nữa.
     /// </summary>
-    public static bool CoTheHuy(string trangThai, string ttThanhToan) =>
-        trangThai == TrangThaiPhieu.DaDatLich
-        || (trangThai == TrangThaiPhieu.DaNhanThuCung && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan);
+    public static bool CoTheHuy(string trangThai) => trangThai == TrangThaiPhieu.DaDatLich;
 
     /// <summary>Đổi dịch vụ, cân nặng được khi chưa bắt đầu chăm sóc và chưa thanh toán (UC11, BR15).</summary>
     public static bool CoTheSua(string trangThai, string ttThanhToan) =>
