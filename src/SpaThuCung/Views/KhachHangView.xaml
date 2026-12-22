@@ -143,22 +143,22 @@
                           Background="Transparent"
                           BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Mã" Width="80"
+                        <DataGridTextColumn Header="Mã" Width="80" MinWidth="80"
                                             Binding="{Binding MaHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                         <DataGridTextColumn Header="Họ tên" Width="*" MinWidth="140"
                                             Binding="{Binding HoTen, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="SĐT" Width="120"
+                        <DataGridTextColumn Header="SĐT" Width="120" MinWidth="120"
                                             Binding="{Binding Sdt, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Thú cưng" Width="90"
+                        <DataGridTextColumn Header="Thú cưng" Width="90" MinWidth="90"
                                             Binding="{Binding SoThuCung, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieuSo}" />
-                        <DataGridTextColumn Header="Không đến" Width="95"
+                        <DataGridTextColumn Header="Không đến" Width="95" MinWidth="95"
                                             Binding="{Binding SoLanKhongDen, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieuSo}" />
-                        <DataGridTemplateColumn Header="Cảnh báo" Width="110">
+                        <DataGridTemplateColumn Header="Cảnh báo" Width="130" MinWidth="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Style="{StaticResource Nhan}" Background="{StaticResource MauLoiNen}"

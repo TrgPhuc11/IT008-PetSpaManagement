@@ -161,7 +161,7 @@
                                        Icon="{ui:SymbolIcon DocumentAdd24}"
                                        ToolTip="Mở cửa sổ Lập phiếu bên cạnh lịch. Bấm đúp vào ô trống trên lịch để lập phiếu đúng ngày giờ đó."
                                        Command="{Binding MoLapPhieuCommand}" />
-                            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <WrapPanel>
                                 <ui:Button Content="◀" Style="{StaticResource NutPhu}" Width="40"
                                            AutomationProperties.Name="Tuần trước" Command="{Binding TuanTruocCommand}" />
                                 <ui:Button Content="▶" Style="{StaticResource NutPhu}" Width="40"
@@ -169,7 +169,7 @@
                                 <ui:Button Content="Tuần này" Style="{StaticResource NutPhu}" Command="{Binding TuanNayCommand}" />
                                 <TextBlock Text="{Binding TieuDeTuan}" FontSize="16" FontWeight="SemiBold" MinWidth="150"
                                            Margin="8,0,16,0" VerticalAlignment="Center" Foreground="{StaticResource MauChu}" />
-                                <ui:TextBox Width="280" Height="36" Margin="0,0,8,0"
+                                <ui:TextBox Width="280" Height="36" Margin="0,4,8,4"
                                             PlaceholderText="Tìm tên khách, SĐT, thú cưng"
                                             Icon="{ui:SymbolIcon Search24}"
                                             AutomationProperties.Name="Tra cứu phiếu"
@@ -177,8 +177,7 @@
                                 <ComboBox Width="200" Height="36" ItemsSource="{Binding CacTrangThai}"
                                           SelectedItem="{Binding TrangThaiLoc, Mode=TwoWay}" DisplayMemberPath="HienThi"
                                           AutomationProperties.Name="Lọc trạng thái" />
-                            </StackPanel>
-                            <Border />
+                            </WrapPanel>
                         </DockPanel>
                     </Border>
 
@@ -262,7 +261,7 @@
                                     <ItemsControl Grid.Row="1" Grid.Column="0" ItemsSource="{Binding NhanGio}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <TextBlock Text="{Binding}" Height="56" FontSize="11" TextAlignment="Right" Margin="0,-7,8,0"
+                                                <TextBlock Text="{Binding}" Height="56" FontSize="11" TextAlignment="Right" Margin="0,1,8,-1"
                                                            Foreground="{StaticResource MauChuPhu}" />
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -299,7 +298,7 @@
                                                         </ItemsControl.ItemContainerStyle>
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
-                                                                <Button Cursor="Hand" Opacity="{Binding DoMo}"
+                                                                <Button Cursor="Hand" Opacity="{Binding DoMo}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
                                                                         AutomationProperties.Name="{Binding MoTa}"
                                                                         ToolTip="{Binding MoTa}"
                                                                         Command="{Binding DataContext.ChonKhoiCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"

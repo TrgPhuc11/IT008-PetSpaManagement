@@ -60,6 +60,13 @@ public class TheoDoiService : ITheoDoiService
             var ds = await truyVan.OrderBy(p => p.NgayGioHen).ThenBy(p => p.MaPhieu).ToListAsync();
 
             var (gioMo, gioDong) = QuyTacPhieu.KhungGioLich(await DocCacCaAsync(db));
+            // Phiếu nằm ngoài mọi ca (ca vừa đổi giờ, ngừng dùng) vẫn phải hiện đúng giờ để dời lịch.
+            foreach (var p in ds)
+            {
+                var gio = TimeSpan.FromHours(p.NgayGioHen.Hour);
+                if (gio < gioMo) gioMo = gio;
+                if (gio >= gioDong) gioDong = gio + TimeSpan.FromHours(1);
+            }
             return KetQua<LichTuanDto>.Ok(new LichTuanDto(thuHai, gioMo, gioDong, await TaoDtoAsync(db, ds)));
         }
         catch (Exception)

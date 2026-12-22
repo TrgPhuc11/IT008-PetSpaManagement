@@ -160,7 +160,7 @@
                           Background="Transparent"
                           BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="Ảnh" Width="60">
+                        <DataGridTemplateColumn Header="Ảnh" Width="60" MinWidth="60">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border Width="40" Height="40" CornerRadius="20" Background="{StaticResource MauChon}">
@@ -178,25 +178,25 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="Mã" Width="80"
+                        <DataGridTextColumn Header="Mã" Width="80" MinWidth="80"
                                             Binding="{Binding MaHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                         <DataGridTextColumn Header="Tên" Width="*" MinWidth="110"
                                             Binding="{Binding Ten, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Loài" Width="70"
+                        <DataGridTextColumn Header="Loài" Width="70" MinWidth="70"
                                             Binding="{Binding Loai, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Cân nặng (kg)" Width="115"
+                        <DataGridTextColumn Header="Cân nặng (kg)" Width="115" MinWidth="115"
                                             Binding="{Binding CanNangHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieuSo}" />
                         <DataGridTextColumn Header="Chủ" Width="*" MinWidth="130"
                                             Binding="{Binding TenChu, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="SĐT chủ" Width="115"
+                        <DataGridTextColumn Header="SĐT chủ" Width="115" MinWidth="115"
                                             Binding="{Binding SdtChu, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTemplateColumn Header="Tiêm phòng" Width="130">
+                        <DataGridTemplateColumn Header="Tiêm phòng" Width="130" MinWidth="130">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <Border>
@@ -277,7 +277,7 @@
                             <ui:TextBox MaxLength="7" PlaceholderText="Ví dụ 4,5"
                                         Text="{Binding FormCanNang, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
 
-                            <CheckBox Content="Đã tiêm phòng (nhân viên xác nhận)" Margin="0,14,0,0"
+                            <CheckBox Content="Đã xác nhận tiêm phòng" Margin="0,14,0,0"
                                       IsChecked="{Binding FormDaTiemPhong, Mode=TwoWay}" />
 
                             <TextBlock Text="Ghi chú" Style="{StaticResource NhanO}" />

@@ -33,6 +33,10 @@
             <SolidColorBrush x:Key="MauChonXam" Color="#ECE9E4" />
             <SolidColorBrush x:Key="MauRoChuotDong" Color="#F5F2EC" />
 
+            <Style TargetType="DatePicker" BasedOn="{StaticResource DefaultDatePickerStyle}">
+                <Setter Property="SelectedDateFormat" Value="Short" />
+            </Style>
+
             <!-- Dòng trong danh sách chọn (ListBox): chọn thì nền xám mờ, chữ giữ màu tối. Thay màu chọn mặc định
                  của WPF UI (nền accent đậm). Dùng qua ItemContainerStyle. -->
             <Style x:Key="DongDanhSach" TargetType="ListBoxItem">

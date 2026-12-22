@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Windows;
+using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +21,11 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // Ngày, số trên mọi màn hình theo kiểu Việt Nam, không phụ thuộc ngôn ngữ Windows.
+        CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.GetCultureInfo("vi-VN");
+        FrameworkElement.LanguageProperty.OverrideMetadata(
+            typeof(FrameworkElement), new FrameworkPropertyMetadata(XmlLanguage.GetLanguage("vi-VN")));
 
         // Lỗi không bắt được thì hiện thông báo, không để app chạy ngầm mà không có cửa sổ.
         DispatcherUnhandledException += KhiCoLoiChuaXuLy;

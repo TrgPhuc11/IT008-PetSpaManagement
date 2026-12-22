@@ -6,7 +6,5 @@
                    Foreground="{StaticResource MauChu}" />
         <TextBlock Text="{Binding NgayHomNay}" Margin="0,4,0,0" FontSize="14"
                    Foreground="{StaticResource MauChuPhu}" />
-        <TextBlock Text="Các chức năng khác sẽ được bổ sung sau." Margin="0,24,0,0" FontSize="14"
-                   Foreground="{StaticResource MauChuPhu}" />
     </StackPanel>
 </UserControl>

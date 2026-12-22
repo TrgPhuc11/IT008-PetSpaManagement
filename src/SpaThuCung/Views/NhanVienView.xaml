@@ -147,22 +147,22 @@
                           Background="Transparent"
                           BorderThickness="0">
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Mã" Width="80"
+                        <DataGridTextColumn Header="Mã" Width="80" MinWidth="80"
                                             Binding="{Binding MaHienThi, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                         <DataGridTextColumn Header="Họ tên" Width="*" MinWidth="140"
                                             Binding="{Binding HoTen, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="SĐT" Width="120"
+                        <DataGridTextColumn Header="SĐT" Width="120" MinWidth="120"
                                             Binding="{Binding Sdt, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Tên đăng nhập" Width="140"
+                        <DataGridTextColumn Header="Tên đăng nhập" Width="140" MinWidth="140"
                                             Binding="{Binding TenDangNhap, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Vai trò" Width="100"
+                        <DataGridTextColumn Header="Vai trò" Width="100" MinWidth="100"
                                             Binding="{Binding VaiTro, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
-                        <DataGridTextColumn Header="Trạng thái" Width="120"
+                        <DataGridTextColumn Header="Trạng thái" Width="120" MinWidth="120"
                                             Binding="{Binding TrangThaiLamViec, Mode=OneWay}"
                                             ElementStyle="{StaticResource ChuODuLieu}" />
                     </DataGrid.Columns>

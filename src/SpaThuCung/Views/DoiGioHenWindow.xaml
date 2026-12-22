@@ -50,7 +50,7 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0">
                     <TextBlock Text="Ngày mới" FontSize="13" Margin="0,0,0,6" Foreground="{StaticResource MauChu}" />
-                    <DatePicker Language="vi-VN" HorizontalAlignment="Stretch" FirstDayOfWeek="Monday"
+                    <DatePicker HorizontalAlignment="Stretch" FirstDayOfWeek="Monday"
                                 DisplayDateStart="{Binding NgayBatDau, Mode=OneWay}" DisplayDateEnd="{Binding NgayCuoi, Mode=OneWay}"
                                 SelectedDate="{Binding NgayMoi, Mode=TwoWay}"
                                 AutomationProperties.Name="Ngày hẹn mới" />

@@ -285,7 +285,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     private void DungLich(LichTuanDto tuan)
     {
         _gioMo = tuan.GioMo;
-        var soGio = Math.Max(1, (int)(tuan.GioDong - tuan.GioMo).TotalHours);
+        var soGio = Math.Max(1, (int)Math.Ceiling((tuan.GioDong - tuan.GioMo).TotalHours));
         SoGio = soGio;
         NhanGio.Clear();
         for (var i = 0; i < soGio; i++) NhanGio.Add(QuyTacPhieu.Gio(tuan.GioMo + TimeSpan.FromHours(i)));
@@ -435,7 +435,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         if (_hopThoai.MoHopThoai(vm) == true)
         {
             HienThongBao(vm.KetQuaThongBao, vm.KetQuaThongBao.Contains("Lưu ý:") ? LoaiThongBao.CanhBao : LoaiThongBao.ThanhCong);
-            await TaiLaiAsync();
+            await TaiDuLieuAsync();
         }
     }
 
@@ -531,7 +531,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         if (_hopThoai.MoHopThoai(vm) == true)
         {
             HienThongBao(vm.KetQuaThongBao, LoaiThongBao.ThanhCong);
-            await TaiLaiAsync();
+            await TaiDuLieuAsync();
         }
     }
 
@@ -738,6 +738,6 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     {
         var kq = await viec;
         HienThongBao(kq.ThongBao, kq.ThanhCong ? LoaiThongBao.ThanhCong : LoaiThongBao.Loi);
-        if (kq.ThanhCong) await TaiLaiAsync();
+        if (kq.ThanhCong) await TaiDuLieuAsync();
     }
 }

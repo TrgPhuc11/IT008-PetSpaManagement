@@ -3,7 +3,7 @@ using SpaThuCung.Services;
 
 namespace SpaThuCung.ViewModels;
 
-/// <summary>Trang chủ giữ chỗ.</summary>
+/// <summary>Trang chủ: lời chào và ngày hôm nay.</summary>
 public class TrangChuViewModel
 {
     public TrangChuViewModel(IPhienLamViec phien)
