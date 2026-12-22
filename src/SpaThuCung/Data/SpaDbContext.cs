@@ -22,6 +22,7 @@ public class SpaDbContext : DbContext
     public DbSet<Long> Long => Set<Long>();
     public DbSet<NhatKyPhieu> NhatKyPhieu => Set<NhatKyPhieu>();
     public DbSet<HinhAnhPhieu> HinhAnhPhieu => Set<HinhAnhPhieu>();
+    public DbSet<PhieuNhap> PhieuNhap => Set<PhieuNhap>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -207,6 +208,18 @@ public class SpaDbContext : DbContext
             e.Property(x => x.ThoiDiem).HasColumnName("thoi_diem").HasColumnType("datetime");
             e.HasIndex(x => x.DuongDan).IsUnique();
             e.HasOne(x => x.PhieuDichVu).WithMany(x => x.HinhAnh).HasForeignKey(x => x.MaPhieu);
+        });
+
+        modelBuilder.Entity<PhieuNhap>(e =>
+        {
+            e.ToTable("PhieuNhap");
+            e.HasKey(x => x.MaNhap);
+            e.Property(x => x.MaNhap).HasColumnName("ma_nhap").ValueGeneratedOnAdd();
+            e.Property(x => x.MaNv).HasColumnName("ma_nv");
+            e.Property(x => x.MoTa).HasColumnName("mo_ta").HasMaxLength(255).IsRequired();
+            e.Property(x => x.NoiDung).HasColumnName("noi_dung").IsRequired();
+            e.Property(x => x.ThoiDiem).HasColumnName("thoi_diem").HasColumnType("datetime");
+            e.HasOne(x => x.NhanVien).WithMany().HasForeignKey(x => x.MaNv);
         });
     }
 }

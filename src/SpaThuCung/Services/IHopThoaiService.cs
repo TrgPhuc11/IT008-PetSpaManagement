@@ -6,6 +6,9 @@ public interface IHopThoaiService
     /// <summary>Hỏi Có/Không; true nếu người dùng chọn Có.</summary>
     bool XacNhan(string noiDung, string tieuDe);
 
+    /// <summary>Hỏi Có/Không/Huỷ; null nếu người dùng chọn Huỷ.</summary>
+    bool? XacNhanHoacHuy(string noiDung, string tieuDe);
+
     /// <summary>
     /// Mở hộp thoại riêng ứng với ViewModel (kế thừa HopThoaiViewModel) và chờ đóng. Trả về true nếu xác nhận,
     /// false nếu huỷ; ViewModel không biết cửa sổ cụ thể nên kiểm thử được.
@@ -14,9 +17,15 @@ public interface IHopThoaiService
 
     /// <summary>
     /// Mở cửa sổ phụ Lập phiếu (không chặn cửa sổ chính, chỉ một cửa sổ; đã mở thì đưa lên trước). gioHen khác null thì chọn sẵn
-    /// Đặt lịch ngày giờ đó. daLap được gọi mỗi lần lập xong một phiếu (lần mở sau thay thế daLap cũ).
+    /// Đặt lịch ngày giờ đó. daLap được gọi mỗi lần lập xong một phiếu, daDong khi cửa sổ đóng (lần mở sau thay thế lần cũ).
+    /// maNhap khác null thì mở tiếp phiếu nháp đó, phiếu đang nhập dở (nếu có) được hỏi lưu tạm trước.
     /// </summary>
-    void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap);
+    void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap, Action daDong, int? maNhap = null);
+
+    /// <summary>
+    /// Đóng cửa sổ Lập phiếu nếu đang mở (hỏi lưu tạm khi nhập dở). False nếu người dùng chọn nhập tiếp.
+    /// </summary>
+    bool DongCuaSoLapPhieu();
 
     /// <summary>Hộp thoại chọn thư mục; null nếu người dùng huỷ.</summary>
     string? ChonThuMuc(string tieuDe, string? thuMucBanDau);

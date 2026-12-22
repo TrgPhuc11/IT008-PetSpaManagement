@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using SpaThuCung.Data;
 using SpaThuCung.Models;
@@ -222,6 +223,8 @@ public class PhieuService : IPhieuService
 
             db.PhieuDichVu.Add(p);
             await db.SaveChangesAsync();
+            if (phieu.MaNhap is int maNhap)
+                await db.PhieuNhap.Where(x => x.MaNhap == maNhap).ExecuteDeleteAsync();
             await gd.CommitAsync();
 
             var tb = laWalkIn
@@ -242,6 +245,88 @@ public class PhieuService : IPhieuService
         catch (Exception)
         {
             return KetQua<KetQuaLapPhieu>.Loi(LoiKetNoi);
+        }
+    }
+
+    // ---------- Phiếu nháp ----------
+
+    public async Task<KetQua<List<PhieuNhapDto>>> LayDanhSachNhapAsync()
+    {
+        if (!_phien.DaDangNhap) return KetQua<List<PhieuNhapDto>>.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            return KetQua<List<PhieuNhapDto>>.Ok(await db.PhieuNhap.AsNoTracking()
+                .OrderByDescending(x => x.ThoiDiem)
+                .Select(x => new PhieuNhapDto(x.MaNhap, x.MoTa, x.ThoiDiem, x.NhanVien!.HoTen))
+                .ToListAsync());
+        }
+        catch (Exception)
+        {
+            return KetQua<List<PhieuNhapDto>>.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua<NoiDungNhap>> LayNhapAsync(int maNhap)
+    {
+        if (!_phien.DaDangNhap) return KetQua<NoiDungNhap>.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var json = await db.PhieuNhap.Where(x => x.MaNhap == maNhap).Select(x => x.NoiDung).FirstOrDefaultAsync();
+            return json is null
+                ? KetQua<NoiDungNhap>.Loi("Phiếu nháp không còn, có thể đã được hoàn tất hoặc xoá ở máy khác.")
+                : KetQua<NoiDungNhap>.Ok(JsonSerializer.Deserialize<NoiDungNhap>(json)!);
+        }
+        catch (Exception)
+        {
+            return KetQua<NoiDungNhap>.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> LuuNhapAsync(int? maNhap, string moTa, NoiDungNhap noiDung)
+    {
+        var nv = _phien.NhanVienHienTai;
+        if (!_phien.DaDangNhap || nv is null) return KetQua.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            var nhap = await db.PhieuNhap.FirstOrDefaultAsync(x => x.MaNhap == maNhap);
+            if (nhap is null) db.PhieuNhap.Add(nhap = new PhieuNhap());
+
+            nhap.MaNv = nv.MaNv;
+            nhap.MoTa = moTa;
+            nhap.NoiDung = JsonSerializer.Serialize(noiDung);
+            nhap.ThoiDiem = DateTime.Now;
+            await db.SaveChangesAsync();
+            return KetQua.Ok();
+        }
+        catch (DbUpdateException)
+        {
+            return KetQua.Loi(LoiLuu);
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
+        }
+    }
+
+    public async Task<KetQua> XoaNhapAsync(int maNhap)
+    {
+        if (!_phien.DaDangNhap) return KetQua.Loi(LoiChuaDangNhap);
+
+        try
+        {
+            await using var db = await _dbFactory.CreateDbContextAsync();
+            await db.PhieuNhap.Where(x => x.MaNhap == maNhap).ExecuteDeleteAsync();
+            return KetQua.Ok("Đã xoá phiếu nháp.");
+        }
+        catch (Exception)
+        {
+            return KetQua.Loi(LoiKetNoi);
         }
     }
 

@@ -12,22 +12,25 @@ public class HopThoaiService : IHopThoaiService
     // Cửa sổ Lập phiếu đang mở (nếu có) và nơi cần báo khi lập xong phiếu.
     private LapPhieuWindow? _cuaSoLapPhieu;
     private Action<KetQuaLapPhieu>? _khiLapPhieu;
+    private Action? _khiDongLapPhieu;
 
     public HopThoaiService(IServiceProvider sp)
     {
         _sp = sp;
     }
 
-    public void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap)
+    public void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap, Action daDong, int? maNhap = null)
     {
+        if (maNhap is not null && !DongCuaSoLapPhieu()) return;
         _khiLapPhieu = daLap;
+        _khiDongLapPhieu = daDong;
 
         if (_cuaSoLapPhieu is null)
         {
             var vm = _sp.GetRequiredService<LapPhieuViewModel>();
             vm.DaLapPhieu += kq => _khiLapPhieu?.Invoke(kq);
 
-            var cuaSo = new LapPhieuWindow(vm);
+            var cuaSo = new LapPhieuWindow(vm, maNhap);
             var chu = Application.Current?.MainWindow;
             if (chu is not null && chu.IsLoaded) cuaSo.Owner = chu;
             cuaSo.DatCanhPhai(chu);
@@ -35,6 +38,8 @@ public class HopThoaiService : IHopThoaiService
             {
                 _cuaSoLapPhieu = null;
                 _khiLapPhieu = null;
+                _khiDongLapPhieu?.Invoke();
+                _khiDongLapPhieu = null;
             };
             _cuaSoLapPhieu = cuaSo;
             if (gioHen is DateTime g) vm.DatGioHen(g);
@@ -48,6 +53,25 @@ public class HopThoaiService : IHopThoaiService
         if (_cuaSoLapPhieu.WindowState == WindowState.Minimized) _cuaSoLapPhieu.WindowState = WindowState.Normal;
         _cuaSoLapPhieu.Activate();
     }
+
+    public bool DongCuaSoLapPhieu()
+    {
+        if (_cuaSoLapPhieu is null) return true;
+        if (_cuaSoLapPhieu.DangHoiDong) return false;
+        _cuaSoLapPhieu.Activate();
+        _cuaSoLapPhieu.Close();
+        return _cuaSoLapPhieu is null;
+    }
+
+    public bool? XacNhanHoacHuy(string noiDung, string tieuDe)
+    {
+        var chu = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+        var kq = chu is not null
+            ? MessageBox.Show(chu, noiDung, tieuDe, MessageBoxButton.YesNoCancel, MessageBoxImage.Question)
+            : MessageBox.Show(noiDung, tieuDe, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
+        return kq switch { MessageBoxResult.Yes => true, MessageBoxResult.No => false, _ => null };
+    }
+
     public bool XacNhan(string noiDung, string tieuDe)
     {
         var chu = Application.Current?.MainWindow;

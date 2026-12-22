@@ -25,4 +25,16 @@ public interface IPhieuService
     /// Các cảnh báo quá tải (BR11) không chặn nên ViewModel hỏi trước khi gọi.
     /// </summary>
     Task<KetQua<KetQuaLapPhieu>> LapPhieuAsync(PhieuMoi phieu);
+
+    // ---------- Phiếu nháp (nhập dở, lưu tạm; không phải phiếu dịch vụ nên không áp BR nào) ----------
+
+    /// <summary>Các phiếu nháp của mọi nhân viên, mới lưu trước.</summary>
+    Task<KetQua<List<PhieuNhapDto>>> LayDanhSachNhapAsync();
+
+    Task<KetQua<NoiDungNhap>> LayNhapAsync(int maNhap);
+
+    /// <summary>Ghi đè phiếu nháp maNhap; null hoặc đã bị xoá thì tạo mới.</summary>
+    Task<KetQua> LuuNhapAsync(int? maNhap, string moTa, NoiDungNhap noiDung);
+
+    Task<KetQua> XoaNhapAsync(int maNhap);
 }
