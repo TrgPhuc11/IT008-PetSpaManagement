@@ -7,10 +7,10 @@ using SpaThuCung.Services;
 namespace SpaThuCung.ViewModels;
 
 /// <summary>
-/// Một lựa chọn trong ComboBox lọc trạng thái; TrangThai = null nghĩa là tất cả. ChiDangOTiem = true là lọc thú cưng đang ở tiệm
-/// (đã nhận, đang chăm sóc, hoàn tất chờ khách đón).
+/// Một lựa chọn trong ComboBox lọc trạng thái; TrangThai = null nghĩa là tất cả. Loc là điều kiện lọc thêm
+/// không theo một trạng thái (đang ở tiệm, chưa phân công Groomer).
 /// </summary>
-public sealed record LuaChonTrangThaiPhieu(string? TrangThai, string HienThi, bool ChiDangOTiem = false);
+public sealed record LuaChonTrangThaiPhieu(string? TrangThai, string HienThi, Func<PhieuTheoDoiDto, bool>? Loc = null);
 
 /// <summary>
 /// Màn Lịch hẹn (UC11, UC14, UC15, UC16, FR09): lịch tuần như Google Calendar, tra cứu, tình trạng lồng. Bấm vào một phiếu
@@ -43,7 +43,8 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         CacTrangThai = new List<LuaChonTrangThaiPhieu>
             {
                 new(null, "Tất cả trạng thái"),
-                new(null, "Đang ở tiệm", true),
+                new(null, "Đang ở tiệm", p => p.DangOTiem),
+                new(null, "Chưa phân công", p => p.CoThePhanCong && p.MaGroomer is null),
             }
             .Concat(TrangThaiPhieu.TatCa.Select(t => new LuaChonTrangThaiPhieu(t, t)))
             .ToList();
@@ -277,7 +278,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         }
 
         var tuan = kq.DuLieu!;
-        if (TrangThaiLoc.ChiDangOTiem) tuan = tuan with { Phieu = tuan.Phieu.Where(p => p.DangOTiem).ToList() };
+        if (TrangThaiLoc.Loc is { } loc) tuan = tuan with { Phieu = tuan.Phieu.Where(loc).ToList() };
         DungLich(tuan);
     }
 
