@@ -35,12 +35,11 @@ public static class QuyTacPhieu
     };
 
     /// <summary>
-    /// Xoá hẳn phiếu được khi thú cưng chưa từng được nhận (Đã đặt lịch, Đã huỷ, Không đến) và phiếu chưa thanh toán.
-    /// Phiếu đã nhận thú cưng gắn với lồng, giờ nhận, ảnh, thanh toán nên phải đi hết quy trình.
+    /// Xoá hẳn phiếu nhập nhầm (BR20): chỉ phiếu Đã đặt lịch, chưa thanh toán và chưa tới giờ hẹn. Tới giờ hẹn thì chỉ còn
+    /// Huỷ hoặc Không đến, để không xoá phiếu né số lần Không đến; phiếu Đã huỷ, Không đến giữ làm lịch sử.
     /// </summary>
-    public static bool CoTheXoa(string trangThai, string ttThanhToan) =>
-        trangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen
-        && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan;
+    public static bool CoTheXoa(string trangThai, string ttThanhToan, DateTime ngayGioHen) =>
+        trangThai == TrangThaiPhieu.DaDatLich && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan && ngayGioHen > DateTime.Now;
 
     /// <summary>Lý do huỷ tối đa 255 ký tự (cột ly_do_huy); null nếu hợp lệ.</summary>
     public static string? KiemTraLyDoHuy(string? lyDo)

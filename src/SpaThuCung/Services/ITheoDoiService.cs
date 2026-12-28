@@ -45,8 +45,7 @@ public interface ITheoDoiService
     Task<KetQua> HuyPhieuAsync(int maPhieu, string lyDo);
 
     /// <summary>
-    /// Xoá hẳn một phiếu (kèm chi tiết, nhật ký, ảnh) để dọn dữ liệu thử hoặc phiếu khách không đến. Chỉ phiếu chưa nhận thú cưng
-    /// (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán; phiếu đã nhận thú cưng có lồng, giờ nhận, thanh toán nên không xoá.
+    /// Xoá hẳn một phiếu nhập nhầm (kèm chi tiết, nhật ký). Chỉ phiếu Đã đặt lịch, chưa thanh toán và chưa tới giờ hẹn (BR20).
     /// </summary>
     Task<KetQua> XoaPhieuAsync(int maPhieu);
 

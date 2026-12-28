@@ -28,7 +28,6 @@ public partial class MainViewModel : ObservableObject, IDisposable
         // Một ListBox duy nhất: "Quản lý" là nhãn nhóm không chọn được, chỉ có khi là Quản lý.
         var ds = new List<MucMenu>
         {
-            new("Trang chủ", LoaiMuc.TrangChu, SymbolRegular.Home24),
             new("Lịch hẹn", LoaiMuc.TheoDoi, SymbolRegular.ClipboardTaskListLtr24),
             new("Khách hàng", LoaiMuc.KhachHang, SymbolRegular.PersonBoard24),
             new("Thú cưng", LoaiMuc.ThuCung, SymbolRegular.AnimalDog24),
@@ -48,7 +47,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
 
         _phien.ThongTinThayDoi += KhiThongTinThayDoi;
 
-        // Vào là mở Trang chủ.
+        // Vào là mở Lịch hẹn.
         MucDangChon = ds[0];
     }
 
@@ -87,9 +86,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private async Task MoManHinhAsync(MucMenu muc)
     {
         object? vm = null;
-        if (muc.Loai == LoaiMuc.TrangChu)
-            vm = _sp.GetRequiredService<TrangChuViewModel>();
-        else if (muc.Loai == LoaiMuc.TheoDoi)
+        if (muc.Loai == LoaiMuc.TheoDoi)
             vm = _sp.GetRequiredService<TheoDoiViewModel>();
         else if (muc.Loai == LoaiMuc.KhachHang)
             vm = _sp.GetRequiredService<KhachHangViewModel>();

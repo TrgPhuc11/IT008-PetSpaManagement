@@ -103,7 +103,6 @@ public partial class App : Application
         // Cửa sổ và ViewModel là Transient: mỗi lần về đăng nhập là form mới.
         sc.AddTransient<LoginViewModel>();
         sc.AddTransient<MainViewModel>();
-        sc.AddTransient<TrangChuViewModel>();
         sc.AddTransient<LapPhieuViewModel>();
         sc.AddTransient<TheoDoiViewModel>();
         sc.AddTransient<LichSuViewModel>();
