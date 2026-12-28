@@ -120,7 +120,7 @@ public class PhieuService : IPhieuService
             var trungNgay = await KiemTraTrungNgayAsync(db, tc.MaThuCung, gioHen, null);
             if (trungNgay is not null) return KetQua<KetQuaLapPhieu>.Loi($"{tc.Ten} {trungNgay}");
 
-            // BR09, BR10: giờ hẹn thuộc một ca, ca có Groomer, Groomer được chọn có lịch đúng ngày, đúng ca.
+            // BR09, BR10: giờ hẹn thuộc một ca; ca chưa có Groomer vẫn lập được (phân công sau), Groomer được chọn phải có lịch đúng ngày, đúng ca.
             var (caGroomer, loiCa) = await DocCaVaGroomerAsync(db, gioHen);
             if (caGroomer is null) return KetQua<KetQuaLapPhieu>.Loi(loiCa!);
 

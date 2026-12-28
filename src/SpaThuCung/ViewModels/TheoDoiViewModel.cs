@@ -682,8 +682,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     private bool CoTheXoa() => PhieuChon?.CoTheXoa == true;
 
     /// <summary>
-    /// Xoá hẳn phiếu chưa nhận thú cưng (Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán: dọn dữ liệu thử hoặc phiếu khách
-    /// không đến. Hỏi xác nhận trước vì không hoàn tác được.
+    /// Xoá hẳn phiếu nhập nhầm: chỉ phiếu Đã đặt lịch, chưa thanh toán và chưa tới giờ hẹn (BR20). Hỏi xác nhận trước vì không hoàn tác được.
     /// </summary>
     [RelayCommand(CanExecute = nameof(CoTheXoa))]
     private async Task XoaPhieuAsync()

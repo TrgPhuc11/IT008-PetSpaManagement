@@ -539,7 +539,7 @@
                                                    Command="{Binding HuyPhieuCommand}" />
                                         <ui:Button Content="Xoá phiếu" Style="{StaticResource NutPhuChiTiet}" Foreground="{StaticResource MauLoiChu}"
                                                    Icon="{ui:SymbolIcon Delete24}"
-                                                   ToolTip="Chỉ để dọn dữ liệu thử: xoá hẳn phiếu chưa nhận thú cưng và chưa thanh toán. Phiếu thật của khách thì dùng Huỷ phiếu."
+                                                   ToolTip="Xoá hẳn phiếu nhập nhầm, chỉ khi phiếu Đã đặt lịch, chưa thanh toán và chưa tới giờ hẹn. Khách đổi ý thì dùng Huỷ phiếu."
                                                    Command="{Binding XoaPhieuCommand}" />
                                         <TextBlock Text="{Binding GhiChuThaoTac}" Style="{StaticResource ChuPhu}" FontSize="12" />
                                     </StackPanel>

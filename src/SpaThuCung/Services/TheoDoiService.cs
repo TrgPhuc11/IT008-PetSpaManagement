@@ -1,5 +1,4 @@
 using System.Data;
-using System.IO;
 using Microsoft.EntityFrameworkCore;
 using SpaThuCung.Data;
 using SpaThuCung.Models;
@@ -767,27 +766,22 @@ public class TheoDoiService : ITheoDoiService
                 .Include(x => x.ThuCung)
                 .Include(x => x.ChiTiet)
                 .Include(x => x.NhatKy)
-                .Include(x => x.HinhAnh)
                 .FirstOrDefaultAsync(x => x.MaPhieu == maPhieu);
             if (p is null) return KetQua.Loi(LoiKhongThayPhieu);
-            if (!QuyTacPhieu.CoTheXoa(p.TrangThai, p.TtThanhToan))
-                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\" ({p.TtThanhToan}). Chỉ xoá phiếu chưa nhận thú cưng "
-                                  + "(Đã đặt lịch, Đã huỷ, Không đến) và chưa thanh toán.");
+            if (!QuyTacPhieu.CoTheXoa(p.TrangThai, p.TtThanhToan, p.NgayGioHen))
+                return KetQua.Loi($"Phiếu đang ở trạng thái \"{p.TrangThai}\" ({p.TtThanhToan}), hẹn {QuyTacPhieu.NgayGio(p.NgayGioHen)}. "
+                                  + "Chỉ xoá phiếu Đã đặt lịch, chưa thanh toán và chưa tới giờ hẹn.");
 
             var ma = QuyTacPhieu.MaHienThi(p.MaPhieu);
             var ten = p.ThuCung?.Ten ?? "thú cưng";
             var hen = QuyTacPhieu.NgayGio(p.NgayGioHen);
 
-            // Xoá bảng con trước (không phụ thuộc ON DELETE CASCADE của CSDL).
-            var thuMucAnh = await AnhService.DocThuMucAnhAsync(db);
-            var tepAnh = p.HinhAnh.Select(a => Path.Combine(thuMucAnh, a.DuongDan)).ToList();
-            db.HinhAnhPhieu.RemoveRange(p.HinhAnh);
+            // Xoá bảng con trước (không phụ thuộc ON DELETE CASCADE của CSDL). Phiếu Đã đặt lịch chưa có ảnh nào (BR18).
             db.NhatKyPhieu.RemoveRange(p.NhatKy);
             db.ChiTietPhieu.RemoveRange(p.ChiTiet);
             db.PhieuDichVu.Remove(p);
             await db.SaveChangesAsync();
             await gd.CommitAsync();
-            foreach (var t in tepAnh) XuLyAnh.XoaTepAnToan(t);
 
             return KetQua.Ok($"Đã xoá phiếu {ma} của {ten} (hẹn {hen}).");
         }
