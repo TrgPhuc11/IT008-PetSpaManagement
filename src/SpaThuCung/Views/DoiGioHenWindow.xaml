@@ -84,7 +84,6 @@
                            Appearance="Primary"
                            Background="{StaticResource MauNhan}"
                            BorderBrush="{StaticResource MauNhan}"
-                           Foreground="White"
                            MouseOverBackground="{StaticResource MauNhanDam}"
                            MouseOverBorderBrush="{StaticResource MauNhanDam}"
                            PressedBackground="{StaticResource MauNhanDam}"

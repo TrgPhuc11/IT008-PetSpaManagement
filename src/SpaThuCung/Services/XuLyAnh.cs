@@ -62,9 +62,20 @@ public static class XuLyAnh
         var encoder = new JpegBitmapEncoder { QualityLevel = 85 };
         encoder.Frames.Add(BitmapFrame.Create(anh));
 
+        // WPF chỉ chuyển đổi ảnh lúc Save, nên định dạng lạ báo lỗi ở đây; ghi ra bộ nhớ trước để không để lại tệp rỗng.
+        using var ketQua = new MemoryStream();
+        try
+        {
+            encoder.Save(ketQua);
+        }
+        catch (NotSupportedException ex)
+        {
+            throw new InvalidDataException("Không đọc được định dạng ảnh này, hãy lưu lại thành JPG rồi thử lại.", ex);
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(duongDanDich)!);
         using var fs = new FileStream(duongDanDich, FileMode.CreateNew, FileAccess.Write);
-        encoder.Save(fs);
+        ketQua.WriteTo(fs);
     }
 
     /// <summary>Góc xoay theo thẻ Orientation của EXIF (ảnh chụp điện thoại thường nằm ngang nếu bỏ qua).</summary>
