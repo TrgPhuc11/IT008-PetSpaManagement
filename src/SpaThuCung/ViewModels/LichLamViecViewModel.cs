@@ -348,9 +348,7 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
 
     private static string KyHieuTho(string tenCa)
     {
-        var ten = tenCa.Trim();
-        if (ten.StartsWith("Ca ", StringComparison.OrdinalIgnoreCase)) ten = ten[3..].Trim();
-        if (ten.Length == 0) ten = tenCa.Trim();
+        var ten = OLichViewModel.TenCaGon(tenCa);
         return ten.Length == 0 ? "?" : char.ToUpper(ten[0], CultureInfo.CurrentCulture).ToString();
     }
 
