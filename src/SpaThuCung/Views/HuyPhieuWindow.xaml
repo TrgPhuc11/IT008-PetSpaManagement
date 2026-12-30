@@ -56,7 +56,6 @@
                            Appearance="Primary"
                            Background="{StaticResource MauLoiChu}"
                            BorderBrush="{StaticResource MauLoiChu}"
-                           Foreground="White"
                            MouseOverBackground="{StaticResource MauLoiChu}"
                            PressedBackground="{StaticResource MauLoiChu}"
                            PressedForeground="White"
