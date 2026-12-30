@@ -15,8 +15,7 @@ public interface INhanVienService
     // ---------- Lịch làm việc (UC05, FR13, BR02) ----------
 
     /// <summary>
-    /// Lịch từ ngày tu đến ngày den (tối đa 62 ngày): ca, dòng lịch và nhân viên Đang làm việc
-    /// kèm vị trí thường làm. Chỉ Quản lý.
+    /// Lịch từ ngày tu đến ngày den (tối đa 62 ngày): ca, dòng lịch và nhân viên Đang làm việc. Chỉ Quản lý.
     /// </summary>
     Task<KetQua<LichKhoangDto>> LayLichKhoangAsync(DateOnly tu, DateOnly den);
 

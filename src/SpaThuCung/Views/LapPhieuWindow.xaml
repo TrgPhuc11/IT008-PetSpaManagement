@@ -3,6 +3,7 @@
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                  xmlns:v="clr-namespace:SpaThuCung.Views"
+                 xmlns:vm="clr-namespace:SpaThuCung.ViewModels"
                  Title="Lập phiếu"
                  Width="640" Height="820" MinWidth="520" MinHeight="480"
                  WindowStartupLocation="Manual"
@@ -13,15 +14,111 @@
                  Foreground="{StaticResource MauChu}"
                  FontFamily="Segoe UI">
 
-    <!-- Cửa sổ phụ không chặn: mở từ tab Lịch hẹn để vừa xem lịch vừa lập phiếu. Nội dung dùng lại LapPhieuView. -->
+    <ui:FluentWindow.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+
+        <!-- Tab của một phiếu trong hàng đợi -->
+        <Style x:Key="TabPhieu" TargetType="ListBoxItem">
+            <Setter Property="Margin" Value="0,0,8,8" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding TenPhieu}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Vo" CornerRadius="6" Padding="12,6" MinHeight="44" BorderThickness="1"
+                                Background="{StaticResource MauNutPhu}" BorderBrush="{StaticResource MauVien}">
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauRoChuotDong}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Vo" Property="Background" Value="{StaticResource MauChon}" />
+                                <Setter TargetName="Vo" Property="BorderBrush" Value="{StaticResource MauNhan}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <!-- Cửa sổ phụ không chặn: mở từ tab Lịch hẹn để vừa xem lịch vừa lập phiếu. Mỗi phiếu là một LapPhieuView. -->
     <Grid>
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <ui:TitleBar Grid.Row="0" Title="Lập phiếu" ShowMaximize="False" CanMaximize="False" />
 
-        <v:LapPhieuView Grid.Row="1" Margin="20,4,20,20" />
+        <!-- Hàng đợi phiếu: tab đang nhập, các tab đang chờ và nút mở phiếu mới -->
+        <DockPanel Grid.Row="1" Margin="20,4,20,4">
+            <ui:Button DockPanel.Dock="Right" Content="Phiếu mới" Height="44" VerticalAlignment="Top"
+                       Icon="{ui:SymbolIcon Add24}"
+                       Background="{StaticResource MauNutPhu}" BorderBrush="{StaticResource MauVien}"
+                       Foreground="{StaticResource MauChu}"
+                       ToolTip="Mở thêm phiếu khác, phiếu đang nhập chuyển sang chờ (Ctrl+N)"
+                       Command="{Binding ThemPhieuCommand}" />
+            <ListBox MaxHeight="104" ItemsSource="{Binding CacPhieu}"
+                     SelectedItem="{Binding DangChon, Mode=TwoWay}"
+                     ItemContainerStyle="{StaticResource TabPhieu}"
+                     Background="Transparent" BorderThickness="0" Padding="0" Focusable="False"
+                     AutomationProperties.Name="Các phiếu đang lập">
+                <!-- Khung cuộn không nhận focus, để bấm chỗ trống không hiện viền quanh cả hàng tab -->
+                <ListBox.Template>
+                    <ControlTemplate TargetType="ListBox">
+                        <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsPresenter />
+                        </ScrollViewer>
+                    </ControlTemplate>
+                </ListBox.Template>
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TenPhieu}" ToolTip="{Binding TenPhieu}" MaxWidth="150" FontSize="13"
+                                           FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                           Foreground="{StaticResource MauChu}" />
+                                <TextBlock Text="{Binding TrangThaiHangDoi}" FontSize="11"
+                                           Foreground="{StaticResource MauChuPhu}" />
+                            </StackPanel>
+                            <ui:Button Margin="8,0,-6,0" Width="26" Height="26" Padding="0" Appearance="Transparent" BorderThickness="0"
+                                       Icon="{ui:SymbolIcon Dismiss16}" Foreground="{StaticResource MauChuPhu}"
+                                       VerticalAlignment="Center" ToolTip="Đóng phiếu này"
+                                       AutomationProperties.Name="Đóng phiếu này"
+                                       Visibility="{Binding DataContext.NhieuPhieu, RelativeSource={RelativeSource AncestorType=ListBox}, Converter={StaticResource BoolToVis}}"
+                                       Command="{Binding DataContext.DongPhieuCommand, RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                       CommandParameter="{Binding}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <!-- Mỗi phiếu một form riêng, chỉ hiện form đang chọn: chuyển qua lại không mất nội dung, vị trí cuộn -->
+        <ItemsControl Grid.Row="2" ItemsSource="{Binding CacPhieu}" Focusable="False">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <Grid />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:LapPhieuViewModel}">
+                    <v:LapPhieuView Margin="20,4,20,20" Visibility="{Binding DangMo, Converter={StaticResource BoolToVis}}" />
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
     </Grid>
+
+    <ui:FluentWindow.InputBindings>
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding ThemPhieuCommand}" />
+    </ui:FluentWindow.InputBindings>
 </ui:FluentWindow>

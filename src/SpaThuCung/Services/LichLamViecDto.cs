@@ -9,8 +9,8 @@ public sealed record NhanVienChonDto(int MaNv, string HoTen, string VaiTro)
     public string MaHienThi => $"NV{MaNv:000}";
 }
 
-/// <summary>Nhân viên Đang làm việc trên lưới lịch, kèm vị trí thường làm (để chia nhóm và chọn vị trí tự động).</summary>
-public sealed record NhanVienLichDto(int MaNv, string HoTen, string VaiTro, string ViTriThuong);
+/// <summary>Nhân viên Đang làm việc trên lưới lịch.</summary>
+public sealed record NhanVienLichDto(int MaNv, string HoTen);
 
 /// <summary>Lịch của một khoảng ngày (tối đa 62 ngày). CacCa gồm ca đang sử dụng và ca đã ngừng nhưng còn lịch trong khoảng.</summary>
 public sealed record LichKhoangDto(

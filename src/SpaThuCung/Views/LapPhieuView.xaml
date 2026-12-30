@@ -445,10 +445,11 @@
                                 <TextBlock Text="4. Tiếp nhận" Style="{StaticResource TieuDeThe}" VerticalAlignment="Center" />
                             </DockPanel>
 
+                            <!-- Không đặt GroupName: các phiếu trong hàng đợi cùng nằm trên một cửa sổ, đặt tên nhóm là chúng bỏ chọn lẫn nhau -->
                             <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                <RadioButton Content="Đặt lịch" GroupName="NguonTiepNhan" Margin="0,0,24,0"
+                                <RadioButton Content="Đặt lịch" Margin="0,0,24,0"
                                              IsChecked="{Binding LaDatLich, Mode=TwoWay}" />
-                                <RadioButton Content="Walk-in (nhận ngay)" GroupName="NguonTiepNhan"
+                                <RadioButton Content="Walk-in (nhận ngay)"
                                              IsChecked="{Binding LaWalkIn, Mode=TwoWay}" />
                             </StackPanel>
 
@@ -527,15 +528,15 @@
                                Icon="{ui:SymbolIcon DocumentAdd24}"
                                Command="{Binding LuuCommand}" />
                 </StackPanel>
-                <WrapPanel VerticalAlignment="Center">
-                    <TextBlock Text="Tổng tiền" Style="{StaticResource ChuPhu}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding TongTienHienThi, StringFormat='{}{0} đ'}" Margin="8,0,24,0" FontSize="18"
-                               FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource MauNhan}" />
-                    <TextBlock Text="Thời lượng" Style="{StaticResource ChuPhu}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding TongThoiLuongHienThi}" Margin="8,0,24,0" FontSize="16"
-                               FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{StaticResource MauChu}" />
-                    <TextBlock Text="{Binding GioXongDuKien}" Style="{StaticResource ChuPhu}" VerticalAlignment="Center" />
-                </WrapPanel>
+                <!-- Hai dòng, dòng dài thì tự xuống hàng nên không bị nút che -->
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Style="{StaticResource ChuPhu}">
+                        <Run Text="Tổng tiền" />
+                        <Run Text="{Binding TongTienHienThi, Mode=OneWay, StringFormat='{}{0} đ'}" FontSize="18"
+                             FontWeight="SemiBold" Foreground="{StaticResource MauNhan}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource ChuPhu}" Margin="0,2,0,0" Text="{Binding TomTatThoiGian}" />
+                </StackPanel>
             </DockPanel>
         </Border>
     </Grid>

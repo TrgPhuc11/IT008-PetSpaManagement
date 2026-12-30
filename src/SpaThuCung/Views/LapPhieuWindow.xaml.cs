@@ -12,39 +12,33 @@ namespace SpaThuCung.Views;
 /// </summary>
 public partial class LapPhieuWindow : Wpf.Ui.Controls.FluentWindow
 {
-    public LapPhieuWindow(LapPhieuViewModel viewModel, int? maNhap = null)
+    public LapPhieuWindow(HangDoiPhieuViewModel viewModel)
     {
         InitializeComponent();
         ViewModel = viewModel;
         DataContext = viewModel;
-        Loaded += async (_, _) =>
-        {
-            await viewModel.TaiDuLieuAsync();
-            if (maNhap is int ma) await viewModel.MoNhapAsync(ma);
-        };
     }
 
-    public LapPhieuViewModel ViewModel { get; }
-
-    /// <summary>Đang hiện câu hỏi lưu tạm, không được gọi Close lần nữa.</summary>
-    public bool DangHoiDong { get; private set; }
+    public HangDoiPhieuViewModel ViewModel { get; }
 
     protected override void OnClosing(CancelEventArgs e)
     {
         // Ô cân nặng chỉ cập nhật khi rời ô, bấm X ngay sau khi gõ thì chưa rời ô.
         (Keyboard.FocusedElement as TextBox)?.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
 
-        DangHoiDong = true;
-        try
-        {
-            e.Cancel = !ViewModel.XacNhanDong();
-        }
-        finally
-        {
-            DangHoiDong = false;
-        }
+        e.Cancel = !ViewModel.XacNhanDong();
         base.OnClosing(e);
     }
+
+    protected override void OnClosed(EventArgs e)
+    {
+        base.OnClosed(e);
+        // Đưa cửa sổ chính lên lại, không để ứng dụng khác che mất sau khi đóng cửa sổ phụ.
+        Owner?.Activate();
+    }
+
+    // Chừa thanh tiêu đề của cửa sổ chủ: hai nút X nằm chồng lên nhau thì bấm đúp là đóng luôn cả ứng dụng.
+    private const double ChuaThanhTieuDe = 44;
 
     /// <summary>Đặt cửa sổ ở mép phải của cửa sổ chủ (hoặc vùng làm việc của màn hình khi cửa sổ chủ đang phóng to).</summary>
     public void DatCanhPhai(Window? chu)
@@ -59,8 +53,10 @@ public partial class LapPhieuWindow : Wpf.Ui.Controls.FluentWindow
             cao = chu.ActualHeight;
         }
 
-        Height = Math.Min(Height, Math.Max(MinHeight, cao - 16));
-        Left = Math.Max(vung.Left, trai + rong - Width - 8);
-        Top = Math.Max(vung.Top, tren + 8);
+        // Luôn nằm trọn trong vùng làm việc, kể cả khi cửa sổ chủ bị kéo lệch ra ngoài hoặc lớn hơn màn hình.
+        var caoCon = Math.Min(cao, vung.Bottom - Math.Max(tren, vung.Top)) - ChuaThanhTieuDe - 8;
+        Height = Math.Min(Height, Math.Max(MinHeight, caoCon));
+        Left = Math.Max(vung.Left, Math.Min(trai + rong, vung.Right) - Width - 8);
+        Top = Math.Max(vung.Top, Math.Min(tren + ChuaThanhTieuDe, vung.Bottom - Height));
     }
 }

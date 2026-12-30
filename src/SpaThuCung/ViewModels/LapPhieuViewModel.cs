@@ -61,6 +61,26 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     /// <summary>Báo cho nơi mở form (cửa sổ Lập phiếu từ Lịch hẹn) biết vừa lập xong một phiếu, để tải lại lịch.</summary>
     public event Action<KetQuaLapPhieu>? DaLapPhieu;
 
+    // ---------- Vị trí trong hàng đợi (HangDoiPhieuViewModel) ----------
+
+    /// <summary>Lập xong và form đã trống lại, để hàng đợi chuyển sang phiếu đang chờ.</summary>
+    public event Action<LapPhieuViewModel>? DaXong;
+
+    /// <summary>Số thứ tự trong cửa sổ, dùng đặt tên khi chưa chọn khách.</summary>
+    public int SoThuTu { get; set; } = 1;
+
+    /// <summary>Phiếu đang hiện trên cửa sổ; các phiếu còn lại đang chờ.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TrangThaiHangDoi))]
+    private bool _dangMo;
+
+    public string TrangThaiHangDoi => DangMo ? "Đang nhập" : "Đang chờ";
+
+    /// <summary>Ví dụ "Võ Thị Bích · Bông", chưa chọn khách thì "Phiếu 2".</summary>
+    public string TenPhieu => KhachChon is null
+        ? $"Phiếu {SoThuTu}"
+        : KhachChon.HoTen + (ThuCungChon is null ? string.Empty : $" · {ThuCungChon.Ten}");
+
     // Giờ hẹn được yêu cầu chọn sẵn (bấm đúp ô trống trên lịch); áp dụng sau khi tải xong mốc giờ.
     private DateTime? _gioHenYeuCau;
 
@@ -95,7 +115,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     public bool CoThongBao => !string.IsNullOrEmpty(ThongBao);
 
-    private void HienThongBao(string noiDung, LoaiThongBao loai)
+    public void HienThongBao(string noiDung, LoaiThongBao loai)
     {
         LoaiThongBao = loai;
         ThongBao = noiDung;
@@ -162,6 +182,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     [NotifyPropertyChangedFor(nameof(CoCanhBaoKhach))]
     [NotifyPropertyChangedFor(nameof(CanhBaoKhach))]
     [NotifyPropertyChangedFor(nameof(ThongTinKhach))]
+    [NotifyPropertyChangedFor(nameof(TenPhieu))]
     [NotifyCanExecuteChangedFor(nameof(MoThemThuCungCommand))]
     private KhachHangDto? _khachChon;
 
@@ -282,6 +303,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CoThuCung))]
+    [NotifyPropertyChangedFor(nameof(TenPhieu))]
     [NotifyCanExecuteChangedFor(nameof(DoiAnhDaiDienCommand))]
     private ThuCungDto? _thuCungChon;
 
@@ -473,9 +495,15 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     private string _tongTienHienThi = "0";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TomTatThoiGian))]
     private string _tongThoiLuongHienThi = "0 phút";
 
+    /// <summary>Ví dụ "20 phút · Dự kiến xong lúc 09:20 AM".</summary>
+    public string TomTatThoiGian =>
+        TongThoiLuongHienThi + (GioXongDuKien.Length > 0 ? $" · {GioXongDuKien}" : string.Empty);
+
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TomTatThoiGian))]
     private string _gioXongDuKien = string.Empty;
 
     /// <summary>Tổng thời lượng các dịch vụ đã chọn (dòng nhập tay chưa hợp lệ tính 0).</summary>
@@ -720,6 +748,21 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         if (_gioHenYeuCau is not null) ApDungGioHenYeuCau();
         else ChonMocGioMacDinh();
         await TaiCaVaLongAsync();
+        _daTai = true;
+    }
+
+    private bool _daTai;
+
+    /// <summary>
+    /// Quay lại phiếu đang chờ: tải lại khách, ca và lồng trống, vì phiếu khác có thể vừa thêm khách hoặc lấy mất lồng.
+    /// Những gì đã nhập giữ nguyên.
+    /// </summary>
+    public async Task QuayLaiAsync()
+    {
+        if (!_daTai || _dangMoNhap || DangLuu) return;
+        await TaiKhachAsync();
+        KhachTrongDanhSach = KetQuaKhach.FirstOrDefault(x => x.MaKh == KhachChon?.MaKh);
+        await TaiCaVaLongAsync();
     }
 
     private async Task<bool> TaiKhachAsync()
@@ -839,6 +882,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         {
             DangLuu = false;
         }
+        DaXong?.Invoke(this);
     }
 
     /// <summary>Xoá form để lập phiếu mới (giữ ngày hẹn và nguồn tiếp nhận).</summary>
@@ -864,6 +908,10 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
     // Phiếu nháp đang mở và nội dung của nó lúc mở, để biết người dùng có sửa gì không.
     private int? _maNhap;
+
+    /// <summary>Phiếu nháp đang mở trong form này, null nếu là phiếu mới.</summary>
+    public int? MaNhap => _maNhap;
+
     private string? _nhapGoc;
     private bool _dangMoNhap;
 
@@ -871,7 +919,8 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
     private int? _maThuCungNhap;
     private Task _taiThuCung = Task.CompletedTask;
 
-    private bool CoNhapDo =>
+    /// <summary>Người dùng đã nhập gì đó (chọn khách, dịch vụ hoặc đang thêm khách).</summary>
+    public bool CoNhapDo =>
         KhachChon is not null
         || CacDichVu.Any(x => x.Chon)
         || (DangThemKhach && (KhachMoiHoTen + KhachMoiSdt).Trim().Length > 0);
@@ -884,14 +933,19 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         CanNang, LaDatLich, NgayHen, GioHenChon?.Gio, GroomerChon?.Groomer?.MaNv,
         CacDichVu.Where(x => x.Chon).Select(x => new DichVuNhapDo(x.MaDv, x.GiaNhap, x.ThoiLuongNhap, x.GhiChu)).ToList());
 
-    /// <summary>Hỏi lưu tạm khi đóng cửa sổ lúc nhập dở. False nếu phải giữ cửa sổ mở.</summary>
+    /// <summary>Có nội dung nhập dở chưa được lưu (phiếu nháp mở ra mà chưa sửa gì thì không tính).</summary>
+    public bool CoThayDoiChuaLuu =>
+        !_dangMoNhap && CoNhapDo && _nhapGoc != JsonSerializer.Serialize(TaoNoiDungNhap());
+
+    /// <summary>Hỏi lưu tạm khi đóng phiếu lúc nhập dở. False nếu phải giữ phiếu mở.</summary>
     public bool XacNhanDong()
     {
-        if (DangLuu) return false;
-        if (_dangMoNhap || !CoNhapDo) return true;
-
-        var noiDung = TaoNoiDungNhap();
-        if (_nhapGoc == JsonSerializer.Serialize(noiDung)) return true;
+        if (DangLuu)
+        {
+            HienThongBao("Đang lưu phiếu, chờ lưu xong rồi đóng.", LoaiThongBao.CanhBao);
+            return false;
+        }
+        if (!CoThayDoiChuaLuu) return true;
 
         var chon = _hopThoai.XacNhanHoacHuy(
             "Phiếu chưa hoàn tất. Lưu tạm để làm tiếp sau?" + Environment.NewLine + Environment.NewLine
@@ -899,8 +953,13 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
             + (_maNhap is null ? "Không (No): bỏ những gì đã nhập." : "Không (No): bỏ thay đổi, giữ phiếu nháp như cũ.") + Environment.NewLine
             + "Huỷ (Cancel): quay lại nhập tiếp.", TieuDeHoi);
         if (chon is null) return false;
-        if (chon == false) return true;
+        return chon == false || LuuTam();
+    }
 
+    /// <summary>Lưu những gì đã nhập thành phiếu nháp. Lỗi thì báo trên form và trả về false.</summary>
+    public bool LuuTam()
+    {
+        var noiDung = TaoNoiDungNhap();
         var khach = KhachChon?.HoTen ?? (DangThemKhach && KhachMoiHoTen.Trim().Length > 0 ? KhachMoiHoTen.Trim() : "Chưa chọn khách");
         var hen = LaWalkIn ? "Walk-in" : GioHenHienTai() is DateTime g ? $"hẹn {QuyTacPhieu.NgayGio(g)}" : "chưa chọn giờ";
         var moTa = $"{khach} · {ThuCungChon?.Ten ?? "chưa chọn thú cưng"} · {hen}";

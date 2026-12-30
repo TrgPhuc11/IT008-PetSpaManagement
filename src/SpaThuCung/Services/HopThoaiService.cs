@@ -21,16 +21,15 @@ public class HopThoaiService : IHopThoaiService
 
     public void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap, Action daDong, int? maNhap = null)
     {
-        if (maNhap is not null && !DongCuaSoLapPhieu()) return;
         _khiLapPhieu = daLap;
         _khiDongLapPhieu = daDong;
 
         if (_cuaSoLapPhieu is null)
         {
-            var vm = _sp.GetRequiredService<LapPhieuViewModel>();
+            var vm = _sp.GetRequiredService<HangDoiPhieuViewModel>();
             vm.DaLapPhieu += kq => _khiLapPhieu?.Invoke(kq);
 
-            var cuaSo = new LapPhieuWindow(vm, maNhap);
+            var cuaSo = new LapPhieuWindow(vm);
             var chu = Application.Current?.MainWindow;
             if (chu is not null && chu.IsLoaded) cuaSo.Owner = chu;
             cuaSo.DatCanhPhai(chu);
@@ -42,13 +41,13 @@ public class HopThoaiService : IHopThoaiService
                 _khiDongLapPhieu = null;
             };
             _cuaSoLapPhieu = cuaSo;
-            if (gioHen is DateTime g) vm.DatGioHen(g);
             cuaSo.Show();
         }
-        else if (gioHen is DateTime g)
-        {
-            _cuaSoLapPhieu.ViewModel.DatGioHen(g);
-        }
+
+        var hangDoi = _cuaSoLapPhieu.ViewModel;
+        if (maNhap is int ma) _ = hangDoi.MoNhapAsync(ma);
+        else if (gioHen is DateTime g) hangDoi.DatGioHen(g);
+        else hangDoi.ThemPhieuCommand.Execute(null);
 
         if (_cuaSoLapPhieu.WindowState == WindowState.Minimized) _cuaSoLapPhieu.WindowState = WindowState.Normal;
         _cuaSoLapPhieu.Activate();
@@ -57,7 +56,7 @@ public class HopThoaiService : IHopThoaiService
     public bool DongCuaSoLapPhieu()
     {
         if (_cuaSoLapPhieu is null) return true;
-        if (_cuaSoLapPhieu.DangHoiDong) return false;
+        if (_cuaSoLapPhieu.ViewModel.DangHoi) return false;
         _cuaSoLapPhieu.Activate();
         _cuaSoLapPhieu.Close();
         return _cuaSoLapPhieu is null;

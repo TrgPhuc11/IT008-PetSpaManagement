@@ -104,6 +104,7 @@ public partial class App : Application
         sc.AddTransient<LoginViewModel>();
         sc.AddTransient<MainViewModel>();
         sc.AddTransient<LapPhieuViewModel>();
+        sc.AddTransient<HangDoiPhieuViewModel>();
         sc.AddTransient<TheoDoiViewModel>();
         sc.AddTransient<LichSuViewModel>();
         sc.AddTransient<NhanVienViewModel>();

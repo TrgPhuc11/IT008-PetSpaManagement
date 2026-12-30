@@ -231,26 +231,10 @@ public class NhanVienService : INhanVienService
             var nhanVien = await db.NhanVien.AsNoTracking()
                 .Where(x => x.TrangThaiLamViec == TrangThaiLamViec.DangLamViec)
                 .OrderBy(x => x.HoTen).ThenBy(x => x.MaNv)
-                .Select(x => new { x.MaNv, x.HoTen, x.VaiTro })
+                .Select(x => new NhanVienLichDto(x.MaNv, x.HoTen))
                 .ToListAsync();
 
-            // Vị trí thường làm: vị trí xuất hiện nhiều nhất trong toàn bộ lịch của người đó; bằng nhau thì lấy vị trí gần nhất.
-            var thongKe = await db.LichLamViec.AsNoTracking()
-                .GroupBy(x => new { x.MaNv, x.ViTri })
-                .Select(g => new { g.Key.MaNv, g.Key.ViTri, So = g.Count(), GanNhat = g.Max(x => x.Ngay) })
-                .ToListAsync();
-            var thuong = thongKe
-                .GroupBy(x => x.MaNv)
-                .ToDictionary(
-                    g => g.Key,
-                    g => g.OrderByDescending(x => x.So).ThenByDescending(x => x.GanNhat).First().ViTri);
-
-            var ds = nhanVien
-                .Select(x => new NhanVienLichDto(x.MaNv, x.HoTen, x.VaiTro,
-                    thuong.TryGetValue(x.MaNv, out var vt) ? vt : ViTri.Groomer))
-                .ToList();
-
-            return KetQua<LichKhoangDto>.Ok(new LichKhoangDto(tu, den, cacCa, cacDong, ds));
+            return KetQua<LichKhoangDto>.Ok(new LichKhoangDto(tu, den, cacCa, cacDong, nhanVien));
         }
         catch (Exception)
         {
