@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Windows.Media;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -164,13 +165,22 @@ public sealed partial class OLichViewModel : ObservableObject
     public double ChieuRongO => Rong ? LichLamViecViewModel.ChieuRongORong : LichLamViecViewModel.ChieuRongOGon;
     public double ChieuCaoO => Rong ? 48 : 30;
 
-    /// <summary>Dòng 1: tên ca (rộng) hoặc ký hiệu ca (thu gọn).</summary>
-    public string Dong1 => Dong is null ? string.Empty : Rong ? (Ca?.TenCa ?? "?") : KyHieuCa;
+    /// <summary>Tên ca bỏ chữ "Ca " ở đầu và viết hoa chữ đầu: "Ca sáng" thành "Sáng".</summary>
+    public static string TenCaGon(string tenCa)
+    {
+        var ten = tenCa.Trim();
+        if (ten.StartsWith("Ca ", StringComparison.OrdinalIgnoreCase)) ten = ten[3..].Trim();
+        return ten.Length == 0 ? ten : char.ToUpper(ten[0], CultureInfo.CurrentCulture) + ten[1..];
+    }
 
-    /// <summary>Dòng 2: "08:00–14:30 · Groomer", chỉ khi ô rộng.</summary>
+    /// <summary>Dòng 1: "Sáng - Groomer" (rộng) hoặc ký hiệu ca (thu gọn).</summary>
+    public string Dong1 => Dong is null ? string.Empty
+        : Rong ? $"{(Ca is null ? "?" : TenCaGon(Ca.TenCa))} - {Dong.ViTri}" : KyHieuCa;
+
+    /// <summary>Dòng 2: giờ ca "08:00–14:30", chỉ khi ô rộng.</summary>
     public string Dong2 => Dong is null || !Rong || Ca is null
         ? string.Empty
-        : $"{Ca.GioBatDau:hh\\:mm}–{Ca.GioKetThuc:hh\\:mm} · {Dong.ViTri}";
+        : $"{Ca.GioBatDau:hh\\:mm}–{Ca.GioKetThuc:hh\\:mm}";
 
     public Brush Nen => Dong is not null
         ? (Dong.ViTri == ViTri.LeTan ? MauLich.LeTanNen : MauLich.GroomerNen)
