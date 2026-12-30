@@ -37,7 +37,7 @@ public class KhachHangService : IKhachHangService
         {
             await using var db = await _dbFactory.CreateDbContextAsync();
             var ds = await db.KhachHang.AsNoTracking()
-                .OrderBy(k => k.HoTen).ThenBy(k => k.MaKh)
+                .OrderBy(k => k.MaKh)
                 .Select(k => new
                 {
                     k.MaKh,
@@ -163,7 +163,7 @@ public class KhachHangService : IKhachHangService
             var thuMuc = await AnhService.DocThuMucAnhAsync(db);
             var ds = (await db.ThuCung.AsNoTracking()
                 .Where(t => maKh == null || t.MaKh == maKh)
-                .OrderBy(t => t.KhachHang!.HoTen).ThenBy(t => t.Ten).ThenBy(t => t.MaThuCung)
+                .OrderBy(t => t.KhachHang!.MaKh).ThenBy(t => t.Ten).ThenBy(t => t.MaThuCung)
                 .Select(t => new { T = t, Chu = t.KhachHang!.HoTen, Sdt = t.KhachHang.Sdt })
                 .ToListAsync())
                 .Select(x => new ThuCungDto(x.T.MaThuCung, x.T.MaKh, x.Chu, x.Sdt, x.T.Ten, x.T.Loai,
