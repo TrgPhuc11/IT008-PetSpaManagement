@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using SpaThuCung.ViewModels;
 
 namespace SpaThuCung.Views;
@@ -28,13 +29,24 @@ public partial class LapPhieuWindow : Wpf.Ui.Controls.FluentWindow
 
         e.Cancel = !ViewModel.XacNhanDong();
         base.OnClosing(e);
+
+        // Đưa cửa sổ chính lên TRƯỚC khi cửa sổ này bị huỷ. Để Windows tự chọn (nhất là sau hộp hỏi lưu tạm) thì có lúc
+        // nó đưa ứng dụng khác lên, cửa sổ chính tụt ra sau như bị thu xuống.
+        if (!e.Cancel) Owner?.Activate();
     }
 
     protected override void OnClosed(EventArgs e)
     {
         base.OnClosed(e);
-        // Đưa cửa sổ chính lên lại, không để ứng dụng khác che mất sau khi đóng cửa sổ phụ.
-        Owner?.Activate();
+        if (Owner is not { } chu) return;
+
+        // Kiểm tra lại sau khi cửa sổ đã huỷ xong; bỏ qua nếu cửa sổ chính cũng đang đóng.
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
+        {
+            if (!chu.IsVisible) return;
+            if (chu.WindowState == WindowState.Minimized) SystemCommands.RestoreWindow(chu);
+            chu.Activate();
+        });
     }
 
     // Chừa thanh tiêu đề của cửa sổ chủ: hai nút X nằm chồng lên nhau thì bấm đúp là đóng luôn cả ứng dụng.
