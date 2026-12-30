@@ -16,9 +16,10 @@ public interface IHopThoaiService
     bool? MoHopThoai(object viewModel);
 
     /// <summary>
-    /// Mở cửa sổ phụ Lập phiếu (không chặn cửa sổ chính, chỉ một cửa sổ; đã mở thì đưa lên trước). gioHen khác null thì chọn sẵn
-    /// Đặt lịch ngày giờ đó. daLap được gọi mỗi lần lập xong một phiếu, daDong khi cửa sổ đóng (lần mở sau thay thế lần cũ).
-    /// maNhap khác null thì mở tiếp phiếu nháp đó, phiếu đang nhập dở (nếu có) được hỏi lưu tạm trước.
+    /// Mở cửa sổ phụ Lập phiếu (không chặn cửa sổ chính, chỉ một cửa sổ, nhiều phiếu dạng tab). Cửa sổ đang mở thì thêm một
+    /// phiếu mới, phiếu đang nhập dở chuyển sang chờ. gioHen khác null thì đặt ngày giờ đó cho phiếu đang nhập.
+    /// maNhap khác null thì mở tiếp phiếu nháp đó trong tab riêng. daLap được gọi mỗi lần lập xong một phiếu, daDong khi
+    /// cửa sổ đóng (lần mở sau thay thế lần cũ).
     /// </summary>
     void MoCuaSoLapPhieu(DateTime? gioHen, Action<KetQuaLapPhieu> daLap, Action daDong, int? maNhap = null);
 

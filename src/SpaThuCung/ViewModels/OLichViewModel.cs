@@ -38,9 +38,6 @@ public enum CheDoLich
 /// <summary>Một mục của ComboBox Ca.</summary>
 public sealed record LuaChonCa(int MaCa, string TenCa, string HienThi);
 
-/// <summary>Một mục của ComboBox Vị trí. ViTri = null nghĩa là "Theo vị trí thường làm".</summary>
-public sealed record LuaChonViTri(string? ViTri, string HienThi);
-
 /// <summary>Một mục trong ngăn xếp Hoàn tác (chỉ trong phiên).</summary>
 public sealed record MucHoanTac(string Nhan, IReadOnlyList<ThayDoiLich> NghichDao);
 
@@ -207,19 +204,8 @@ public sealed partial class OLichViewModel : ObservableObject
     private void Chon() => _khiBam(this);
 }
 
-/// <summary>Một hàng của lưới: tiêu đề nhóm hoặc nhân viên.</summary>
-public abstract class HangLichViewModel : ObservableObject
-{
-}
-
-public sealed class TieuDeNhomLichViewModel : HangLichViewModel
-{
-    public TieuDeNhomLichViewModel(string ten) => Ten = ten;
-
-    public string Ten { get; }
-}
-
-public sealed partial class HangNhanVienViewModel : HangLichViewModel
+/// <summary>Một hàng của lưới: một nhân viên và các ô ngày.</summary>
+public sealed partial class HangNhanVienViewModel : ObservableObject
 {
     private readonly Action<HangNhanVienViewModel> _khiBamTen;
 
@@ -236,7 +222,7 @@ public sealed partial class HangNhanVienViewModel : HangLichViewModel
     public int MaNv { get; }
     public string HoTen { get; }
 
-    /// <summary>"Quản lý · 5 ca · 32,5 giờ".</summary>
+    /// <summary>"5 ca · 32,5 giờ".</summary>
     public string PhuDe { get; }
 
     public IReadOnlyList<OLichViewModel> CacO { get; }

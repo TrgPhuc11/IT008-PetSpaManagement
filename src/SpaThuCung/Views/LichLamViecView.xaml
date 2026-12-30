@@ -394,13 +394,9 @@
                         </StackPanel>
                     </Border>
 
-                    <!-- Các hàng nhân viên, chia nhóm theo vị trí thường làm -->
+                    <!-- Các hàng nhân viên -->
                     <ItemsControl ItemsSource="{Binding CacHang}" Focusable="False">
                         <ItemsControl.Resources>
-                            <DataTemplate DataType="{x:Type vm:TieuDeNhomLichViewModel}">
-                                <TextBlock Text="{Binding Ten}" FontSize="12" FontWeight="SemiBold" Margin="10,12,0,4"
-                                           Foreground="{StaticResource MauChuPhu}" />
-                            </DataTemplate>
                             <DataTemplate DataType="{x:Type vm:HangNhanVienViewModel}">
                                 <Border BorderBrush="{StaticResource MauVienBang}" BorderThickness="0,0,0,1">
                                     <StackPanel Orientation="Horizontal">
@@ -452,10 +448,9 @@
                 <ui:Button DockPanel.Dock="Right" Content="{Binding NhanPhanCong}" Margin="8,0,0,0"
                            Style="{StaticResource NutChinh}"
                            Command="{Binding PhanCongCommand}" />
-                <ComboBox DockPanel.Dock="Right" Width="190" Margin="8,0,0,0" VerticalAlignment="Center"
+                <ComboBox DockPanel.Dock="Right" Width="130" Margin="8,0,0,0" VerticalAlignment="Center"
                           ItemsSource="{Binding CacViTriChon}"
                           SelectedItem="{Binding ViTriDangChon, Mode=TwoWay}"
-                          DisplayMemberPath="HienThi"
                           AutomationProperties.Name="Vị trí" />
                 <ComboBox DockPanel.Dock="Right" Width="230" Margin="8,0,0,0" VerticalAlignment="Center"
                           ItemsSource="{Binding CacCaChon}"

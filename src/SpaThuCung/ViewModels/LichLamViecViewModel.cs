@@ -58,7 +58,7 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
 
         _tuNgayChon = _tuKhoang.ToDateTime(TimeOnly.MinValue);
         _denNgayChon = _denKhoang.ToDateTime(TimeOnly.MinValue);
-        _viTriDangChon = CacViTriChon[0];
+        _viTriDangChon = ViTri.LeTan;
     }
 
     public Task TaiDuLieuAsync() => TaiLichAsync();
@@ -294,24 +294,19 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
     private IReadOnlyList<CotThieuViewModel> _cacCotThieu = Array.Empty<CotThieuViewModel>();
 
     [ObservableProperty]
-    private IReadOnlyList<HangLichViewModel> _cacHang = Array.Empty<HangLichViewModel>();
+    private IReadOnlyList<HangNhanVienViewModel> _cacHang = Array.Empty<HangNhanVienViewModel>();
 
     [ObservableProperty]
     private IReadOnlyList<LuaChonCa> _cacCaChon = Array.Empty<LuaChonCa>();
 
-    public IReadOnlyList<LuaChonViTri> CacViTriChon { get; } = new[]
-    {
-        new LuaChonViTri(null, "Theo vị trí thường làm"),
-        new LuaChonViTri(ViTri.LeTan, ViTri.LeTan),
-        new LuaChonViTri(ViTri.Groomer, ViTri.Groomer),
-    };
+    public IReadOnlyList<string> CacViTriChon => ViTri.TatCa;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PhanCongCommand))]
     private LuaChonCa? _caDangChon;
 
     [ObservableProperty]
-    private LuaChonViTri _viTriDangChon;
+    private string _viTriDangChon;
 
     /// <summary>Gợi ý dưới lưới, đổi khi đang gợi ý người rảnh cho một ca thiếu.</summary>
     [ObservableProperty]
@@ -443,42 +438,30 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
 
         CacCotThieu = cotThieu;
 
-        // Các hàng nhân viên, chia nhóm theo vị trí thường làm.
+        // Các hàng nhân viên: một danh sách theo tên.
         var dongTheoKhoa = _cacDong.ToDictionary(x => (x.MaNv, x.Ngay));
-        var cacHang = new List<HangLichViewModel>();
-        foreach (var (viTri, tieuDe) in new[]
-                 {
-                     (ViTri.LeTan, "Thường làm Lễ tân"),
-                     (ViTri.Groomer, "Thường làm Groomer"),
-                 })
+        var cacHang = new List<HangNhanVienViewModel>();
+        foreach (var nv in _nhanVienDangLam)
         {
-            var nhom = _nhanVienDangLam.Where(x => x.ViTriThuong == viTri).ToList();
-            if (nhom.Count == 0) continue;
-
-            cacHang.Add(new TieuDeNhomLichViewModel(tieuDe));
-            foreach (var nv in nhom)
+            var cacO = new List<OLichViewModel>();
+            var soCa = 0;
+            var phut = 0;
+            foreach (var ngay in cacNgay)
             {
-                var cacO = new List<OLichViewModel>();
-                var soCa = 0;
-                var phut = 0;
-                foreach (var ngay in cacNgay)
+                dongTheoKhoa.TryGetValue((nv.MaNv, ngay), out var dong);
+                CaLamViecDto? ca = null;
+                if (dong is not null)
                 {
-                    dongTheoKhoa.TryGetValue((nv.MaNv, ngay), out var dong);
-                    CaLamViecDto? ca = null;
-                    if (dong is not null)
-                    {
-                        caTheoMa.TryGetValue(dong.MaCa, out ca);
-                        soCa++;
-                        phut += ca?.ThoiLuongPhut ?? 0;
-                    }
-
-                    cacO.Add(new OLichViewModel(nv.MaNv, nv.HoTen, ngay, dong, ca,
-                        dong is not null && kyHieu.TryGetValue(dong.MaCa, out var k) ? k : "?", rong, KhiBamO));
+                    caTheoMa.TryGetValue(dong.MaCa, out ca);
+                    soCa++;
+                    phut += ca?.ThoiLuongPhut ?? 0;
                 }
 
-                var phuDe = (nv.VaiTro == VaiTro.QuanLy ? "Quản lý · " : string.Empty) + $"{soCa} ca · {HienGio(phut)} giờ";
-                cacHang.Add(new HangNhanVienViewModel(nv.MaNv, nv.HoTen, phuDe, cacO, KhiBamTen));
+                cacO.Add(new OLichViewModel(nv.MaNv, nv.HoTen, ngay, dong, ca,
+                    dong is not null && kyHieu.TryGetValue(dong.MaCa, out var k) ? k : "?", rong, KhiBamO));
             }
+
+            cacHang.Add(new HangNhanVienViewModel(nv.MaNv, nv.HoTen, $"{soCa} ca · {HienGio(phut)} giờ", cacO, KhiBamTen));
         }
 
         CacHang = cacHang;
@@ -503,7 +486,7 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
         chip.DangChon = true;
         _goiY = (chip.Ngay, chip.MaCa);
         CaDangChon = CacCaChon.FirstOrDefault(x => x.MaCa == chip.MaCa) ?? CaDangChon;
-        ViTriDangChon = CacViTriChon.First(x => x.ViTri == chip.ViTriThieu);
+        if (chip.ViTriThieu is not null) ViTriDangChon = chip.ViTriThieu;
         ThongBao = string.Empty;
 
         var ten = _cacCa.FirstOrDefault(x => x.MaCa == chip.MaCa)?.TenCa;
@@ -526,7 +509,7 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
     }
 
     private IEnumerable<OLichViewModel> TatCaO() =>
-        CacHang.OfType<HangNhanVienViewModel>().SelectMany(h => h.CacO);
+        CacHang.SelectMany(h => h.CacO);
 
     // =====================================================================
     // Chọn ô (chỉ một nhân viên mỗi lần)
@@ -630,7 +613,7 @@ public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
         if (nv is null || CaDangChon is null) return;
 
         var ca = CaDangChon;
-        var viTri = ViTriDangChon.ViTri ?? nv.ViTriThuong;
+        var viTri = ViTriDangChon;
         var cacNgay = _dangChon.Select(o => o.Ngay).Distinct().OrderBy(x => x).ToList();
 
         DangXuLy = true;
