@@ -4,7 +4,9 @@
 
 ## Màn hình đã có
 - **Đăng nhập**.
-- **Lập phiếu** (mọi nhân viên, UC10; chỉ mở từ màn Lịch hẹn: nút Lập phiếu hoặc bấm đúp ô trống trên lịch): tìm khách theo tên/SĐT hoặc thêm khách mới ngay trên form; chọn hoặc thêm thú cưng (chỉ thú cưng đã xác nhận tiêm phòng và chưa có phiếu đang hoạt động); khách có số lần Không đến từ ngưỡng cảnh báo thì hiện lưu ý (không chặn). Chọn dịch vụ: giá và thời lượng tra theo loài và cân nặng lúc lập; không có khoảng cân phù hợp hoặc trường hợp đặc biệt thì nhập tay kèm lý do. Đặt lịch: chọn ngày và mốc giờ 15 phút trong ca, Groomer có lịch đúng ngày đúng ca (có thể để Chưa phân công). Walk-in: nhận ngay, chọn lồng Walk-in trống và Groomer của ca hiện tại, phiếu ở "Đã nhận thú cưng". Vượt thời lượng ca của Groomer hoặc xong quá giờ được lố thì chỉ hỏi lại. Đóng cửa sổ khi nhập dở thì hỏi lưu tạm: phiếu nháp nằm ở mục Phiếu nháp của màn Lịch hẹn, chưa lên lịch, mở làm tiếp hoặc xoá được. Cửa sổ Lập phiếu là một hàng đợi dạng tab: đang nhập dở vẫn bấm **Phiếu mới** (Ctrl+N) để lập phiếu khác, phiếu cũ nằm chờ; lập xong thì chuyển sang phiếu chờ lâu nhất. Đóng cửa sổ lúc còn phiếu dở thì hỏi lưu tạm tất cả thành phiếu nháp.
+- **Lập phiếu** (mọi nhân viên, UC10; chỉ mở từ màn Lịch hẹn: nút Lập phiếu hoặc bấm đúp ô trống trên lịch): tìm khách theo tên/SĐT hoặc thêm khách mới ngay trên form; chọn hoặc thêm thú cưng (chỉ thú cưng đã xác nhận tiêm phòng; mỗi thú cưng mỗi ngày một phiếu); khách có số lần Không đến từ ngưỡng cảnh báo thì hiện lưu ý (không chặn). Chọn dịch vụ: giá và thời lượng tra theo loài và cân nặng lúc lập; cân nặng ngoài mọi khoảng cân thì nhập tay kèm lý do. Đặt lịch: chọn ngày và mốc giờ 15 phút trong ca, Groomer có lịch đúng ngày đúng ca (có thể để Chưa phân công). Walk-in: nhận ngay, chọn lồng Walk-in trống và Groomer của ca hiện tại (cũng có thể để Chưa phân công), phiếu ở "Đã nhận thú cưng". Vượt thời lượng ca của Groomer hoặc xong quá giờ được lố thì chỉ hỏi lại. Đóng cửa sổ khi nhập dở thì hỏi lưu tạm: phiếu nháp nằm ở mục Phiếu nháp của màn Lịch hẹn, chưa lên lịch, mở làm tiếp hoặc xoá được. Cửa sổ Lập phiếu là một hàng đợi dạng tab: đang nhập dở vẫn bấm **Phiếu mới** (Ctrl+N) để lập phiếu khác, phiếu cũ nằm chờ; lập xong thì chuyển sang phiếu chờ lâu nhất. Đóng cửa sổ lúc còn phiếu dở thì hỏi lưu tạm tất cả thành phiếu nháp.
+- **Lịch hẹn** (mọi nhân viên, mở đầu tiên sau đăng nhập): lịch tuần, lọc theo trạng thái; bấm phiếu để nhận thú cưng, phân công Groomer, dời lịch, báo trễ (một lần mỗi phiếu), huỷ, bắt đầu, hoàn tất, chụp ảnh lúc nhận và sau chăm sóc, thanh toán, trả thú cưng; khung bên phải là tình trạng lồng.
+- **Lịch làm việc** và **Cấu hình hệ thống** (chỉ Quản lý): xếp ca theo định mức, chép lịch tuần; ca làm việc, số lồng và các thông số chung.
 - **Khách hàng** (mọi nhân viên): tìm theo tên hoặc SĐT, thêm, sửa; SĐT không trùng (nhập SĐT đã có thì mở hồ sơ cũ); hiện số lần không đến và cờ cảnh báo theo ngưỡng trong Cấu hình; xem thú cưng của khách. Không có xoá.
 - **Thú cưng** (mọi nhân viên): tìm, lọc theo khách, loài, chưa tiêm phòng; thêm thú cưng cho khách, sửa tên, loài, cân nặng, ghi chú và xác nhận tiêm phòng. Không đổi chủ, không xoá.
 - **Sửa phiếu, Không đến** (mọi nhân viên, ở màn Lịch hẹn): phiếu Đã đặt lịch hoặc Đã nhận thú cưng chưa thanh toán đổi được dịch vụ và cân nặng (UC11), có ghi nhật ký. Phiếu quá giờ hẹn hơn thời gian chờ (mặc định 30 phút) tự chuyển Không đến: quét lúc vào app và mỗi phút, trước khi tắt app thì hỏi xác nhận. Xoá hẳn phiếu nhập nhầm chỉ được khi phiếu Đã đặt lịch, chưa thanh toán và chưa tới giờ hẹn.
@@ -35,11 +37,14 @@ Sửa chuỗi kết nối trong `src/SpaThuCung/appsettings.json` (khoá `Connec
 - `04_TaoBang_LichLamViec.sql`: bảng `LichLamViec`.
 - `05_TaoBang_PhieuDichVu.sql`: bảng `KhachHang`, `ThuCung`, `Long`, `PhieuDichVu`, `ChiTietPhieu` (chưa có dữ liệu).
 - `06_TaoBang_NhatKy_HinhAnh_Long.sql`: bảng `NhatKyPhieu`, `HinhAnhPhieu` và 10 lồng mặc định (L01–L06 Đặt lịch, W01–W04 Walk-in; chỉ thêm khi bảng `Long` còn trống).
+- `07_Them_HanhDong_HuyPhieu.sql`: thêm hành động Huỷ phiếu vào nhật ký.
+- `08_Them_AnhDaiDien_SoAnhToiThieu.sql`: ảnh đại diện thú cưng và thông số số ảnh tối thiểu.
+- `09_Them_DangSuDung_Long.sql`: cột đánh dấu lồng còn dùng hay đã ngừng.
 - `10_TaoBang_PhieuNhap.sql`: bảng `PhieuNhap` (phiếu nhập dở được lưu tạm).
 
 Cũng có thể mở các file này trong SSMS và chạy tay theo đúng thứ tự.
 
-Muốn có số liệu để thử màn Thống kê doanh thu (khi chưa làm màn Lập phiếu), chạy tay `Database/DuLieuMau/DuLieuMau_ThongKe.sql` trong SSMS: script thêm vài khách, thú cưng, 2 Groomer mẫu (`groomer1`, `groomer2`) và phiếu có ngày hẹn từ 75 ngày trước đến 5 ngày tới. Cuối file có đoạn xoá dữ liệu mẫu. Script này không chạy tự động.
+Muốn có số liệu để thử màn Thống kê doanh thu ngay, chạy tay `Database/DuLieuMau/DuLieuMau_ThongKe.sql` trong SSMS: script thêm vài khách, thú cưng, 2 Groomer mẫu (`groomer1`, `groomer2`) và phiếu có ngày hẹn từ 75 ngày trước đến 5 ngày tới. Cuối file có đoạn xoá dữ liệu mẫu. Script này không chạy tự động.
 
 ## Chạy
 Mở `SpaThuCung.sln` trong Visual Studio, nhấn F5.

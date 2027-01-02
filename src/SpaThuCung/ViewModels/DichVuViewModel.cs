@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpaThuCung.Models;
@@ -148,14 +146,10 @@ public partial class DichVuViewModel : ObservableObject, ICoTaiDuLieu
         // Đang sửa thì ô tìm bị khoá; vẫn kiểm tra để không bao giờ xoá mất thẻ đang sửa.
         if (MucDangSua is not null) return;
 
-        var tuKhoa = BoDau(TuKhoa.Trim());
-
-        IEnumerable<DichVuDto> kq = _tatCa;
-        if (tuKhoa.Length > 0)
-            kq = kq.Where(x => BoDau(x.TenDv).Contains(tuKhoa) || BoDau(x.MoTa ?? string.Empty).Contains(tuKhoa));
+        var tuKhoa = TimKiemChu.BoDau(TuKhoa.Trim());
 
         DanhSach.Clear();
-        foreach (var dv in kq)
+        foreach (var dv in _tatCa.Where(x => TimKiemChu.Khop(tuKhoa, x.TenDv, x.MoTa)))
             DanhSach.Add(new DichVuMucViewModel(dv, _maDangMo.Contains(dv.MaDv), KhiDoiMo));
         OnPropertyChanged(nameof(KhongCoDichVu));
     }
@@ -165,21 +159,6 @@ public partial class DichVuViewModel : ObservableObject, ICoTaiDuLieu
         if (muc.LaMoi) return;
         if (muc.DangMo) _maDangMo.Add(muc.MaDv);
         else _maDangMo.Remove(muc.MaDv);
-    }
-
-    /// <summary>Bỏ dấu tiếng Việt và hạ chữ thường để so khớp.</summary>
-    private static string BoDau(string s)
-    {
-        if (string.IsNullOrEmpty(s)) return string.Empty;
-
-        var chuan = s.ToLowerInvariant().Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder(chuan.Length);
-        foreach (var c in chuan)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            sb.Append(c == 'đ' ? 'd' : c);
-        }
-        return sb.ToString();
     }
 
     // ---------- Bắt đầu / thôi chỉnh sửa ----------

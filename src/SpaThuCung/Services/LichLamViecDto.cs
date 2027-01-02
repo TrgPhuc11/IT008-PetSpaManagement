@@ -1,13 +1,7 @@
 namespace SpaThuCung.Services;
 
 /// <summary>Một dòng lịch làm việc để hiển thị trên lưới.</summary>
-public sealed record DongLichDto(int MaLich, int MaNv, string HoTen, bool DaNghiViec, DateOnly Ngay, int MaCa, string ViTri);
-
-/// <summary>Nhân viên để chọn khi xếp lịch hoặc phân công (chỉ người Đang làm việc).</summary>
-public sealed record NhanVienChonDto(int MaNv, string HoTen, string VaiTro)
-{
-    public string MaHienThi => $"NV{MaNv:000}";
-}
+public sealed record DongLichDto(int MaLich, int MaNv, string HoTen, DateOnly Ngay, int MaCa, string ViTri);
 
 /// <summary>Nhân viên Đang làm việc trên lưới lịch.</summary>
 public sealed record NhanVienLichDto(int MaNv, string HoTen);

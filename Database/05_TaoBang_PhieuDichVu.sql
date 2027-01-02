@@ -2,7 +2,7 @@
 -- Spa thú cưng - Bảng KhachHang, ThuCung, Long, PhieuDichVu, ChiTietPhieu
 -- Theo Chương IV của báo cáo (mục 2.3, 2.4, 2.7, 2.8, 2.9).
 -- Thống kê doanh thu (UC18, FR12) đọc PhieuDichVu và ChiTietPhieu; các màn
--- Khách hàng, Lập phiếu, Thanh toán làm sau sẽ ghi vào các bảng này.
+-- Khách hàng, Lập phiếu, Lịch hẹn ghi vào các bảng này.
 -- Chạy sau 04_TaoBang_LichLamViec.sql. Có thể chạy nhiều lần (idempotent).
 -- =====================================================================
 

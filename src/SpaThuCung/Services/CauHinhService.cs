@@ -382,14 +382,6 @@ public class CauHinhService : ICauHinhService
         }
     }
 
-    public async Task<KetQua<CaLamViecDto?>> XacDinhCaAsync(TimeSpan gioHen)
-    {
-        var kq = await LayDanhSachCaAsync();
-        return kq.ThanhCong
-            ? KetQua<CaLamViecDto?>.Ok(QuyTacCauHinh.XacDinhCa(kq.DuLieu!, gioHen))
-            : KetQua<CaLamViecDto?>.Loi(kq.ThongBao);
-    }
-
     // ---------- Hàm phụ ----------
 
     /// <summary>

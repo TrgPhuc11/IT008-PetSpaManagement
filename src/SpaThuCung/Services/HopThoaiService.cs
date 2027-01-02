@@ -62,9 +62,13 @@ public class HopThoaiService : IHopThoaiService
         return _cuaSoLapPhieu is null;
     }
 
+    /// <summary>Cửa sổ đang dùng (có thể là hộp thoại hoặc cửa sổ Lập phiếu), để câu hỏi hiện đúng trên nó và khoá nó lại.</summary>
+    private static Window? CuaSoDangDung =>
+        Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+
     public bool? XacNhanHoacHuy(string noiDung, string tieuDe)
     {
-        var chu = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+        var chu = CuaSoDangDung;
         var kq = chu is not null
             ? MessageBox.Show(chu, noiDung, tieuDe, MessageBoxButton.YesNoCancel, MessageBoxImage.Question)
             : MessageBox.Show(noiDung, tieuDe, MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
@@ -73,7 +77,7 @@ public class HopThoaiService : IHopThoaiService
 
     public bool XacNhan(string noiDung, string tieuDe)
     {
-        var chu = Application.Current?.MainWindow;
+        var chu = CuaSoDangDung;
         var kq = chu is not null
             ? MessageBox.Show(chu, noiDung, tieuDe, MessageBoxButton.YesNo, MessageBoxImage.Question)
             : MessageBox.Show(noiDung, tieuDe, MessageBoxButton.YesNo, MessageBoxImage.Question);
@@ -139,7 +143,7 @@ public class HopThoaiService : IHopThoaiService
             Multiselect = nhieuTep,
             CheckFileExists = true,
         };
-        var chu = Application.Current?.Windows.OfType<Window>().FirstOrDefault(w => w.IsActive) ?? Application.Current?.MainWindow;
+        var chu = CuaSoDangDung;
         var ok = chu is not null ? hop.ShowDialog(chu) : hop.ShowDialog();
         return ok == true ? hop.FileNames : null;
     }
@@ -186,7 +190,7 @@ public class HopThoaiService : IHopThoaiService
 
     public void ThongBao(string noiDung, string tieuDe)
     {
-        var chu = Application.Current?.MainWindow;
+        var chu = CuaSoDangDung;
         if (chu is not null)
             MessageBox.Show(chu, noiDung, tieuDe, MessageBoxButton.OK, MessageBoxImage.Information);
         else

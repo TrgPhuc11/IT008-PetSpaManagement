@@ -65,9 +65,6 @@ public sealed record PhieuTheoDoiDto(
     /// <summary>Khách báo trễ: mỗi phiếu Đã đặt lịch chỉ báo một lần.</summary>
     public bool CoTheBaoTre => TrangThai == TrangThaiPhieu.DaDatLich && !DaBaoTre;
 
-    /// <summary>Chữ trên nút báo trễ, đã dùng rồi thì nói rõ vì sao nút bị khoá.</summary>
-    public string ChuNutBaoTre => DaBaoTre ? "Đã báo trễ (1 lần/phiếu)" : "Báo trễ";
-
     public bool CoTheBatDau => TrangThai == TrangThaiPhieu.DaNhanThuCung;
 
     public bool CoTheHoanTat => TrangThai == TrangThaiPhieu.DangThucHien;
@@ -102,8 +99,6 @@ public sealed record PhieuTheoDoiDto(
         DaThanhToan ? (string.IsNullOrEmpty(PhuongThuc) ? TtThanhToan : $"{TtThanhToan} · {PhuongThuc}") : TtThanhToan;
 
     public string GioTraHienThi => GioTra is null ? "—" : QuyTacPhieu.NgayGio(GioTra.Value);
-
-    public bool DaTra => GioTra is not null;
 
     /// <summary>Phiếu đã nhận thú cưng trở đi (không tính Đã huỷ / Không đến) thì có ảnh để xem hoặc thêm.</summary>
     public bool CoAnh => DangOTiem || TrangThai == TrangThaiPhieu.HoanTat || SoAnhNhan + SoAnhSau > 0;

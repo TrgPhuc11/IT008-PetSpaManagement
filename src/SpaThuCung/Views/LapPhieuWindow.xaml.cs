@@ -18,6 +18,7 @@ public partial class LapPhieuWindow : Wpf.Ui.Controls.FluentWindow
         InitializeComponent();
         ViewModel = viewModel;
         DataContext = viewModel;
+        Activated += (_, _) => _ = viewModel.DangChon?.TaiLaiNeuChuaTiemPhongAsync();
     }
 
     public HangDoiPhieuViewModel ViewModel { get; }

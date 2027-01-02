@@ -37,7 +37,4 @@ public interface INhanVienService
     /// Chỉ điền ô trống, bỏ qua ô đủ người, ngày đã qua, ca đã ngừng. Chỉ Quản lý.
     /// </summary>
     Task<KetQua<KetQuaXemTruocLap>> XemTruocLapLichTuanAsync(DateOnly ngayTrongTuanNguon, int soTuan, IReadOnlyCollection<int> cacMaNv);
-
-    /// <summary>Groomer có lịch đúng ngày, đúng ca, vị trí Groomer (BR10). Mọi nhân viên đã đăng nhập dùng được.</summary>
-    Task<KetQua<List<NhanVienChonDto>>> LayGroomerTrongCaAsync(DateOnly ngay, int maCa);
 }

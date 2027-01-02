@@ -433,7 +433,16 @@ public class SaoLuuService : ISaoLuuService
         }
 
         if (Directory.Exists(dichDayDu)) Directory.Move(dichDayDu, cu);
-        Directory.Move(tam, dichDayDu);
+        try
+        {
+            Directory.Move(tam, dichDayDu);
+        }
+        catch
+        {
+            // Trả ảnh cũ về chỗ, không thì lần phục hồi sau xoá mất thư mục .cu.
+            if (Directory.Exists(cu)) Directory.Move(cu, dichDayDu);
+            throw;
+        }
         XoaThuMuc(cu);
         return soAnh;
     }

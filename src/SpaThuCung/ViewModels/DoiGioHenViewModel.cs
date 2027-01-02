@@ -14,7 +14,7 @@ public enum CheDoGioHen
 /// <summary>
 /// Hộp thoại Dời lịch / Báo trễ cho một phiếu Đã đặt lịch. Dời lịch: chọn ngày và giờ mới theo mốc trong ca.
 /// Báo trễ: chọn số phút khách báo trễ, giờ hẹn cộng thêm số phút đó; nếu giờ xong dự kiến vượt giờ đóng cửa cộng mức cho phép
-/// thì chuyển sang chọn ngày khác (không áp thời hạn dời lịch). Huỷ phiếu chưa có ở đợt này.
+/// thì chuyển sang chọn ngày khác (không áp thời hạn dời lịch).
 /// </summary>
 public partial class DoiGioHenViewModel : HopThoaiViewModel
 {
