@@ -662,7 +662,14 @@ public class TheoDoiService : ITheoDoiService
             if (moi == p.NgayGioHen) return KetQua.Loi("Giờ hẹn mới trùng giờ hẹn hiện tại.");
 
             // Thời hạn dời lịch (FR14). Dời sang ngày khác vì báo trễ làm giờ xong vượt giờ đóng cửa thì không áp dụng.
-            if (!doKhachBaoTre)
+            if (doKhachBaoTre)
+            {
+                if (await db.NhatKyPhieu.AnyAsync(x => x.MaPhieu == maPhieu && x.HanhDong == HanhDongNhatKy.DoiDoKhachBaoTre))
+                    return KetQua.Loi("Phiếu này đã báo trễ một lần, mỗi phiếu chỉ báo trễ một lần.");
+                if (moi.Date == p.NgayGioHen.Date)
+                    return KetQua.Loi("Khách báo trễ mà làm không kịp trong ngày thì phải dời sang ngày khác.");
+            }
+            else
             {
                 var thoiHan = await DocThongSoAsync(db, MaCauHinh.ThoiHanDoiLich);
                 if (p.NgayGioHen - bayGio < TimeSpan.FromHours(thoiHan))

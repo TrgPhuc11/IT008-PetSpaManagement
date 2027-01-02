@@ -2,7 +2,7 @@
 -- Spa thú cưng - Bảng NhatKyPhieu, HinhAnhPhieu và danh sách lồng mặc định
 -- Theo Chương IV của báo cáo (mục 2.7, 2.10, 2.12 và mục 3 các giá trị CHECK).
 -- Lập phiếu (UC10) ghi NhatKyPhieu khi nhận Walk-in hoặc nhập tay giá;
--- ảnh thú cưng (UC21) làm sau sẽ ghi vào HinhAnhPhieu.
+-- ảnh thú cưng (UC21) ghi vào HinhAnhPhieu.
 -- Chạy sau 05_TaoBang_PhieuDichVu.sql. Có thể chạy nhiều lần (idempotent).
 -- =====================================================================
 
@@ -53,7 +53,7 @@ GO
 
 -- Danh sách lồng của tiệm được khởi tạo sẵn (không có chức năng quản lý lồng).
 -- Chỉ thêm khi bảng còn trống: 6 lồng Đặt lịch (L01–L06) và 4 lồng Walk-in (W01–W04).
--- Muốn đổi số lồng thì sửa bảng Long trong SSMS.
+-- Muốn đổi số lồng thì vào Cấu hình hệ thống, thẻ Lồng.
 IF NOT EXISTS (SELECT 1 FROM dbo.Long)
 BEGIN
     INSERT INTO dbo.Long (ten_long, loai_long) VALUES

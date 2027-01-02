@@ -211,12 +211,11 @@ public class NhanVienService : INhanVienService
             await using var db = await _dbFactory.CreateDbContextAsync();
 
             var cacDong = await db.LichLamViec.AsNoTracking()
-                .Where(x => x.Ngay >= tu && x.Ngay <= den)
+                // Người đã nghỉ việc không giữ chỗ trong ca (áp cho mọi chỗ đếm định mức bên dưới).
+                .Where(x => x.Ngay >= tu && x.Ngay <= den && x.NhanVien!.TrangThaiLamViec == TrangThaiLamViec.DangLamViec)
                 .OrderBy(x => x.Ngay).ThenBy(x => x.ViTri).ThenBy(x => x.NhanVien!.HoTen)
                 .Select(x => new DongLichDto(
-                    x.MaLich, x.MaNv, x.NhanVien!.HoTen,
-                    x.NhanVien.TrangThaiLamViec == TrangThaiLamViec.DaNghiViec,
-                    x.Ngay, x.MaCa, x.ViTri))
+                    x.MaLich, x.MaNv, x.NhanVien!.HoTen, x.Ngay, x.MaCa, x.ViTri))
                 .ToListAsync();
 
             // Ca đang sử dụng, cộng các ca đã ngừng nhưng trong khoảng này còn lịch cũ.
@@ -279,7 +278,8 @@ public class NhanVienService : INhanVienService
 
             // Người đang giữ ca ở vị trí này (không tính chính nhân viên đang xếp).
             var nguoiGiu = (await db.LichLamViec.AsNoTracking()
-                    .Where(x => x.MaCa == maCa && x.ViTri == viTri && x.MaNv != maNv && ngay.Contains(x.Ngay))
+                    .Where(x => x.MaCa == maCa && x.ViTri == viTri && x.MaNv != maNv && ngay.Contains(x.Ngay)
+                                && x.NhanVien!.TrangThaiLamViec == TrangThaiLamViec.DangLamViec)
                     .OrderBy(x => x.NhanVien!.HoTen)
                     .Select(x => new { x.Ngay, x.MaNv, x.NhanVien!.HoTen })
                     .ToListAsync())
@@ -446,7 +446,8 @@ public class NhanVienService : INhanVienService
                 var cacMaCa = oCanKiemTra.Select(x => x.MaCa).Distinct().ToList();
                 var ngayKiemTra = oCanKiemTra.Select(x => x.Ngay).Distinct().ToList();
                 var dem = (await db.LichLamViec.AsNoTracking()
-                        .Where(x => cacMaCa.Contains(x.MaCa) && ngayKiemTra.Contains(x.Ngay))
+                        .Where(x => cacMaCa.Contains(x.MaCa) && ngayKiemTra.Contains(x.Ngay)
+                                    && x.NhanVien!.TrangThaiLamViec == TrangThaiLamViec.DangLamViec)
                         .Select(x => new { x.Ngay, x.MaCa, x.ViTri })
                         .ToListAsync())
                     .GroupBy(x => (x.Ngay, x.MaCa, x.ViTri))
@@ -504,7 +505,8 @@ public class NhanVienService : INhanVienService
             // Hiện trạng các tuần đích: ai đã có ca, mỗi ca đã có bao nhiêu người.
             var dauDich = dauNguon.AddDays(7);
             var dich = await db.LichLamViec.AsNoTracking()
-                .Where(x => x.Ngay >= dauDich && x.Ngay <= denNgay)
+                .Where(x => x.Ngay >= dauDich && x.Ngay <= denNgay
+                            && x.NhanVien!.TrangThaiLamViec == TrangThaiLamViec.DangLamViec)
                 .Select(x => new { x.MaNv, x.Ngay, x.MaCa, x.ViTri })
                 .ToListAsync();
             var daCoCa = dich.Select(x => (x.MaNv, x.Ngay)).ToHashSet();
@@ -539,27 +541,6 @@ public class NhanVienService : INhanVienService
         catch (Exception)
         {
             return KetQua<KetQuaXemTruocLap>.Loi(LoiKetNoi);
-        }
-    }
-
-    public async Task<KetQua<List<NhanVienChonDto>>> LayGroomerTrongCaAsync(DateOnly ngay, int maCa)
-    {
-        if (!_phien.DaDangNhap) return KetQua<List<NhanVienChonDto>>.Loi("Phiên làm việc đã hết, hãy đăng nhập lại.");
-
-        try
-        {
-            await using var db = await _dbFactory.CreateDbContextAsync();
-            var ds = await db.LichLamViec.AsNoTracking()
-                .Where(x => x.Ngay == ngay && x.MaCa == maCa && x.ViTri == ViTri.Groomer
-                            && x.NhanVien!.TrangThaiLamViec == TrangThaiLamViec.DangLamViec)
-                .OrderBy(x => x.NhanVien!.HoTen)
-                .Select(x => new NhanVienChonDto(x.MaNv, x.NhanVien!.HoTen, x.NhanVien.VaiTro))
-                .ToListAsync();
-            return KetQua<List<NhanVienChonDto>>.Ok(ds);
-        }
-        catch (Exception)
-        {
-            return KetQua<List<NhanVienChonDto>>.Loi(LoiKetNoi);
         }
     }
 

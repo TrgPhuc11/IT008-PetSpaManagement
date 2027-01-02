@@ -1,6 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Globalization;
-using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SpaThuCung.Models;
@@ -170,37 +168,13 @@ public partial class NhanVienViewModel : ObservableObject, ICoTaiDuLieu
     {
         // Xoá danh sách làm DataGrid đẩy NhanVienDuocChon = null, nên nhớ mã trước.
         var ma = chonMa ?? NhanVienDuocChon?.MaNv;
-        var tuKhoa = BoDau(TuKhoa.Trim());
-
-        IEnumerable<NhanVienDto> kq = _tatCa;
-        if (tuKhoa.Length > 0)
-        {
-            kq = kq.Where(x => BoDau(x.HoTen).Contains(tuKhoa)
-                            || BoDau(x.Sdt ?? string.Empty).Contains(tuKhoa)
-                            || BoDau(x.TenDangNhap).Contains(tuKhoa)
-                            || BoDau(x.MaHienThi).Contains(tuKhoa));
-        }
+        var tuKhoa = TimKiemChu.BoDau(TuKhoa.Trim());
 
         DanhSach.Clear();
-        foreach (var nv in kq)
+        foreach (var nv in _tatCa.Where(x => TimKiemChu.Khop(tuKhoa, x.HoTen, x.Sdt, x.TenDangNhap, x.MaHienThi)))
             DanhSach.Add(nv);
 
         NhanVienDuocChon = ma is null ? null : DanhSach.FirstOrDefault(x => x.MaNv == ma.Value);
-    }
-
-    /// <summary>Bỏ dấu tiếng Việt và hạ chữ thường để so khớp.</summary>
-    private static string BoDau(string s)
-    {
-        if (string.IsNullOrEmpty(s)) return string.Empty;
-
-        var chuan = s.ToLowerInvariant().Normalize(NormalizationForm.FormD);
-        var sb = new StringBuilder(chuan.Length);
-        foreach (var c in chuan)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(c) == UnicodeCategory.NonSpacingMark) continue;
-            sb.Append(c == 'đ' ? 'd' : c);
-        }
-        return sb.ToString();
     }
 
     // ---------- Lệnh trên thanh công cụ ----------

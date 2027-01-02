@@ -11,10 +11,10 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         InitializeComponent();
         DataContext = viewModel;
 
-        // Phiếu đang nhập dở thì hỏi lưu tạm trước khi thoát.
+        // Đang phục hồi dữ liệu thì không cho thoát; phiếu đang nhập dở thì hỏi lưu tạm.
         Closing += (_, e) =>
         {
-            e.Cancel = !viewModel.DongCuaSoLapPhieu();
+            e.Cancel = !viewModel.ChuanBiThoat();
             if (!e.Cancel) viewModel.HoiKhongDenTruocKhiTat();
         };
 

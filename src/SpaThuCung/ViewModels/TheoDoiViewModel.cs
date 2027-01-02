@@ -149,6 +149,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         var phieu = _phieuGoiY;
         if (phieu is null) return;
         _maCanChon = phieu.MaPhieu;
+        TrangThaiLoc = CacTrangThai[0]; // bỏ lọc để chắc thấy phiếu
         NgayTrongTuan = phieu.NgayGioHen;
     }
 
@@ -164,7 +165,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
     {
         if (l?.MaPhieu is not int ma || l.NgayGioHen is not DateTime hen) return;
         _maCanChon = ma;
-        if (TrangThaiLoc.TrangThai is not null) TrangThaiLoc = CacTrangThai[0]; // bỏ lọc để chắc thấy phiếu
+        TrangThaiLoc = CacTrangThai[0]; // bỏ lọc để chắc thấy phiếu
         if (QuyTacPhieu.DauTuan(hen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = hen;
         else await TaiLichAsync();
     }
@@ -593,6 +594,7 @@ public partial class TheoDoiViewModel : ObservableObject, ICoTaiDuLieu
         _maCanChon = kq.MaPhieu;
         await TaiDangOTiemAsync();
         await TaiNhapAsync();
+        TrangThaiLoc = CacTrangThai[0];
         if (QuyTacPhieu.DauTuan(kq.NgayGioHen) != QuyTacPhieu.DauTuan(NgayTrongTuan)) NgayTrongTuan = kq.NgayGioHen;
         else await TaiLichAsync();
     }

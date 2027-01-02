@@ -14,6 +14,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private readonly IServiceProvider _sp;
     private readonly IHopThoaiService _hopThoai;
     private readonly ITheoDoiService _theoDoi;
+    private SaoLuuViewModel? _saoLuu;
     private bool _daHuy;
 
     public MainViewModel(IPhienLamViec phien, IDieuHuongCuaSo dieuHuong, IServiceProvider sp, IHopThoaiService hopThoai,
@@ -105,7 +106,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
         else if (muc.Loai == LoaiMuc.ThongKe && _phien.LaQuanLy)
             vm = _sp.GetRequiredService<ThongKeViewModel>();
         else if (muc.Loai == LoaiMuc.SaoLuu && _phien.LaQuanLy)
-            vm = _sp.GetRequiredService<SaoLuuViewModel>();
+            vm = _saoLuu is { DangXuLy: true } ? _saoLuu : _saoLuu = _sp.GetRequiredService<SaoLuuViewModel>();
 
         if (vm is null) return;
 
@@ -146,7 +147,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     /// </summary>
     public async Task QuetKhongDenAsync(bool lucMoApp)
     {
-        if (_dangQuet || _daHuy) return;
+        if (_dangQuet || _daHuy || _saoLuu is { DangXuLy: true }) return;
         _dangQuet = true;
         try
         {
@@ -178,8 +179,19 @@ public partial class MainViewModel : ObservableObject, IDisposable
     private static string LietKe(List<string> ds) =>
         string.Join("\n", ds.Take(10)) + (ds.Count > 10 ? $"\nvà {ds.Count - 10} phiếu khác (xem ở Lịch sử dịch vụ)" : string.Empty);
 
-    /// <summary>False nếu còn phiếu nhập dở và người dùng chọn nhập tiếp.</summary>
-    public bool DongCuaSoLapPhieu() => _hopThoai.DongCuaSoLapPhieu();
+    /// <summary>
+    /// Trước khi tắt app hoặc đăng xuất. False nếu đang sao lưu / phục hồi (tắt giữa chừng làm hỏng CSDL đang ghi đè),
+    /// hoặc còn phiếu nhập dở và người dùng chọn nhập tiếp.
+    /// </summary>
+    public bool ChuanBiThoat()
+    {
+        if (_saoLuu is { DangXuLy: true })
+        {
+            _hopThoai.ThongBao("Đang sao lưu hoặc phục hồi dữ liệu, chờ xong rồi thoát.", "Sao lưu và phục hồi");
+            return false;
+        }
+        return _hopThoai.DongCuaSoLapPhieu();
+    }
 
     [RelayCommand]
     private void DoiMatKhau() => _dieuHuong.MoDoiMatKhau();
@@ -187,7 +199,7 @@ public partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private void DangXuat()
     {
-        if (!DongCuaSoLapPhieu()) return;
+        if (!ChuanBiThoat()) return;
         Dispose();
         _phien.DangXuat();
         _dieuHuong.VeDangNhap();

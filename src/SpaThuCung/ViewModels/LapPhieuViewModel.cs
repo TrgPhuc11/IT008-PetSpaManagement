@@ -350,7 +350,7 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
 
         if (!value.DaTiemPhong)
             LoiThuCung = $"{value.Ten} chưa được xác nhận tiêm phòng nên chưa lập phiếu được (BR06). "
-                         + "Xác nhận ở trang Thú cưng hoặc bấm Sửa hồ sơ.";
+                         + "Xác nhận ở trang Thú cưng rồi quay lại cửa sổ này.";
         else
             _ = KiemTraPhieuDangCoAsync(value.MaThuCung);
 
@@ -763,6 +763,18 @@ public partial class LapPhieuViewModel : ObservableObject, ICoTaiDuLieu
         await TaiKhachAsync();
         KhachTrongDanhSach = KetQuaKhach.FirstOrDefault(x => x.MaKh == KhachChon?.MaKh);
         await TaiCaVaLongAsync();
+    }
+
+    /// <summary>
+    /// Cửa sổ vừa được mở lại: thú cưng đang chọn chưa tiêm phòng thì đọc lại hồ sơ, vì người dùng có thể vừa sang
+    /// trang Thú cưng xác nhận. Chọn lại đúng khách đó không tải lại nên phải tự làm ở đây.
+    /// </summary>
+    public async Task TaiLaiNeuChuaTiemPhongAsync()
+    {
+        if (ThuCungChon is not { DaTiemPhong: false } tc || _dangMoNhap || DangLuu) return;
+        var kg = CanNang;
+        await TaiThuCungAsync(tc.MaKh, tc.MaThuCung);
+        if (ThuCungChon?.MaThuCung == tc.MaThuCung) CanNang = kg;
     }
 
     private async Task<bool> TaiKhachAsync()

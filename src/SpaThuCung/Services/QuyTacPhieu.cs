@@ -58,10 +58,6 @@ public static class QuyTacPhieu
     public static bool CoTheSua(string trangThai, string ttThanhToan) =>
         trangThai is TrangThaiPhieu.DaDatLich or TrangThaiPhieu.DaNhanThuCung && ttThanhToan == TrangThaiThanhToan.ChuaThanhToan;
 
-    /// <summary>Phiếu không tính vào thời lượng của Groomer (BR11).</summary>
-    public static bool KhongTinhThoiLuong(string trangThai) =>
-        trangThai is TrangThaiPhieu.DaHuy or TrangThaiPhieu.KhongDen;
-
     /// <summary>Bỏ giây và phần nhỏ hơn giây (cột DATETIME, giờ hẹn theo phút).</summary>
     public static DateTime CatGiay(DateTime t) => new(t.Year, t.Month, t.Day, t.Hour, t.Minute, 0, t.Kind);
 

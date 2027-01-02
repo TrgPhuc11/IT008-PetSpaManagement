@@ -15,7 +15,6 @@ namespace SpaThuCung.ViewModels;
 /// </summary>
 public partial class LichLamViecViewModel : ObservableObject, ICoTaiDuLieu
 {
-    public const double ChieuRongTenCot = 180;
     public const double ChieuRongORong = 120;
     public const double ChieuRongOGon = 28;
     public const double ChieuRongCotRong = 124;
